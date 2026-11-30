@@ -192,16 +192,17 @@ class BatchProcessor:
     def _is_last_attempt(self, attempt) -> bool:
         return isinstance(attempt, int) and self.max_retries is not None and attempt >= self.max_retries + 1
 
-    def _give_up(self, batch_id: str, fallback: str | None, log) -> bool:
+    def _give_up(self, batch_id: str, fallback: str | None, log, reason: str = "") -> bool:
         """No retries left: set status_retries_exhausted so the batch is not picked up again. Returns False (and
         puts ``fallback`` back) when that code is not in RefBatchStatus."""
         code = self.status_retries_exhausted
+        reason = reason or f"Retry limit reached ({self.max_retries} retries)"
         try:
             with self.db.session() as s:
                 if s.batch_status_exists(code):
                     s.set_batch_status(batch_id, code, **self._claim_kw(finished=True))
-                    log.error("Retry limit reached (%d retries): batch status set to %s; it is not retried "
-                              "again (rerun it with force to try again)", self.max_retries, code)
+                    log.error("%s: batch status set to %s; it is not retried again (rerun it with force to try "
+                              "again)", reason, code)
                     return True
             log.error("Retry limit reached, but batch status %s is not in RefBatchStatus: the batch keeps its "
                       "status and is skipped on every run (add the code, see sql/AddAttemptCountColumn.sql)", code)
@@ -209,6 +210,18 @@ class BatchProcessor:
             log.error("Could not set batch status %s after the last retry: %s", code, exc)
         self._restore_batch_status(batch_id, fallback, log)
         return False
+
+    def _use_up_retries(self, batch_id: str, log) -> None:
+        """LLM API usage limit: set AttemptCount to the most runs allowed, so no retry is left for the batch."""
+        if self.max_retries is None:
+            return
+        allowed = self.max_retries + 1
+        try:
+            with self.db.session() as s:
+                s.set_attempt_count(batch_id, allowed)
+            log.warning("Attempt count set to %d (no retries left) because of the LLM API usage limit", allowed)
+        except Exception as exc:
+            log.error("Could not set the attempt count to %d: %s", allowed, exc)
 
     def _restore_batch_status(self, batch_id: str, previous: str | None, log) -> None:
         """Put the status back when the batch did not run, so it is picked up again (e.g. by --pending)."""
@@ -366,7 +379,17 @@ class BatchProcessor:
                      sum(not o.ok for o in outcomes))
             state = "SUCCESS" if all(o.ok for o in outcomes) else "COMPLETED_WITH_FILE_ERRORS"
             error = ""
-            if state != "SUCCESS" and last_attempt and self._give_up(batch_id, None, log):
+            usage_limit = ctx.usage_limit.is_set() or any(o.usage_limit for o in outcomes)
+            if state != "SUCCESS" and usage_limit:
+                # Retrying cannot work before the usage limit resets: no retries left, not claimable again.
+                self._use_up_retries(batch_id, log)
+                if self._give_up(batch_id, None, log, reason="LLM API usage limit reached"):
+                    error = (f"LLM API usage limit reached: retries set to the limit, batch set to "
+                             f"{self.status_retries_exhausted}, not retried again")
+                else:
+                    self._finish_batch_status(batch_id, state, log)
+                    error = "LLM API usage limit reached"
+            elif state != "SUCCESS" and last_attempt and self._give_up(batch_id, None, log):
                 error = (f"retry limit reached ({self.max_retries} retries): batch set to "
                          f"{self.status_retries_exhausted}, not retried again")
             else:

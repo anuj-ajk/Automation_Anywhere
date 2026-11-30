@@ -315,6 +315,9 @@ class EsgSession:
         self.execute("UPDATE FileUploadBatch SET AttemptCount = AttemptCount + 1 WHERE BatchId = %s", (batch_id,))
         return self.get_attempt_count(batch_id)
 
+    def set_attempt_count(self, batch_id: str, count: int) -> int:
+        return self.execute("UPDATE FileUploadBatch SET AttemptCount = %s WHERE BatchId = %s", (int(count), batch_id))
+
     def reset_attempts(self, batch_id: str) -> int:
         return self.execute("UPDATE FileUploadBatch SET AttemptCount = 0 WHERE BatchId = %s", (batch_id,))
 

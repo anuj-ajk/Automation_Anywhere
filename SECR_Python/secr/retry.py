@@ -28,8 +28,10 @@ def is_transient_http(exc: BaseException) -> bool:
     """requests / Odin errors that may succeed on a new attempt."""
     import requests
 
-    from .ai_client import AIError
+    from .ai_client import AIError, AIUsageLimitError
 
+    if isinstance(exc, AIUsageLimitError):
+        return False  # lasts until the date in the message: another attempt cannot succeed
     if isinstance(exc, requests.HTTPError):
         resp = getattr(exc, "response", None)
         return resp is None or _status_is_transient(resp.status_code)

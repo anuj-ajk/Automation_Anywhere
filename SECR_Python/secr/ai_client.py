@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import threading
 import time
 from pathlib import Path
@@ -41,6 +42,36 @@ class AIError(Exception):
     pass
 
 
+class AIUsageLimitError(AIError):
+    """The LLM behind Odin refused the call because the API usage limit is reached, e.g.
+    "You have reached your specified API usage limits. You will regain access on 2026-12-01 at 00:00 UTC."
+    Polling or retrying cannot succeed until that date, so the batch is not retried."""
+
+
+# Text Odin returns (in the chat answer or an error body) when the LLM's API usage limit is reached.
+_USAGE_LIMIT_PATTERN = re.compile(r"reached your specified API usage limits?|API usage limits? (?:reached|exceeded)",
+                                  re.IGNORECASE)
+
+
+def usage_limit_message(text) -> str | None:
+    """The usage-limit error found in ``text`` (shortened), or None."""
+    text = "" if text is None else str(text)
+    match = _USAGE_LIMIT_PATTERN.search(text)
+    if not match:
+        return None
+    start = text.rfind("LLM call failed", 0, match.start())
+    if start < 0:
+        start = max(0, match.start() - 200)
+    return text[start:match.end() + 200].strip()
+
+
+def _raise_if_usage_limit(resp, call: str) -> None:
+    message = usage_limit_message(getattr(resp, "text", ""))
+    if message:
+        LOG.error("Odin %s: LLM API usage limit reached: %s", call, message)
+        raise AIUsageLimitError(f"LLM API usage limit reached: {message}")
+
+
 class OdinClient:
     def __init__(self, cfg: OdinConfig):
         if not (cfg.api_key and cfg.api_secret):
@@ -70,6 +101,8 @@ class OdinClient:
             timeout=self.cfg.request_timeout_seconds,
         )
         _trace("POST /chat/create", resp, started)
+        if resp.status_code >= 400:
+            _raise_if_usage_limit(resp, "POST /chat/create")
         resp.raise_for_status()
         chat_id = (resp.json() or {}).get("chat_id")
         if not chat_id:
@@ -102,6 +135,7 @@ class OdinClient:
                     timeout=self.cfg.submit_timeout_seconds,
                 )
             _trace("POST /v4/chat/message", resp, started)
+            _raise_if_usage_limit(resp, "POST /v4/chat/message")
             resp.raise_for_status()
             LOG.info("Upload to chat %s accepted in %.1fs", chat_id, time.monotonic() - started)
             return True
@@ -118,8 +152,12 @@ class OdinClient:
             timeout=self.cfg.request_timeout_seconds,
         )
         _trace(f"GET /chat/{chat_id}", resp, started)
+        if resp.status_code >= 400:
+            _raise_if_usage_limit(resp, f"GET /chat/{chat_id}")
         resp.raise_for_status()
         links = parse_agent_response(resp.json())
+        if links is None:  # no answer yet - or the agent's LLM call failed on the usage limit
+            _raise_if_usage_limit(resp, f"GET /chat/{chat_id}")
         if links is not None:
             LOG.info("Chat %s answered with %d CSV link(s): %s", chat_id, len(links), ", ".join(links) or "none")
         return links

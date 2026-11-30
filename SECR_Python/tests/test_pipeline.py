@@ -70,6 +70,10 @@ class FakeSession:
             self.db.attempts[batch_id] = self.db.attempts.get(batch_id, 0) + 1
             return self.db.attempts[batch_id]
 
+    def set_attempt_count(self, batch_id, count):
+        self.db.attempts[batch_id] = count
+        return 1
+
     def reset_attempts(self, batch_id):
         self.db.attempts[batch_id] = 0
         return 1
@@ -380,6 +384,37 @@ def test_force_resets_the_retry_count(tmp_path):
     r = processor.process("9")
     assert r.state == "COMPLETED_WITH_FILE_ERRORS" and db.attempts["9"] == 1
     assert db.batch_status["9"] == st.BATCH_PARTIAL_FAILURE
+
+
+_USAGE_LIMIT_TEXT = ("LLM call failed, please try again later. Error: Error code: 400 - {'type': 'error', 'error': "
+                     "{'type': 'invalid_request_error', 'message': 'You have reached your specified API usage "
+                     "limits. You will regain access on 2026-12-01 at 00:00 UTC.'}, 'request_id': 'req_1'}")
+
+
+def test_usage_limit_message_is_recognised():
+    from secr.ai_client import AIUsageLimitError, usage_limit_message
+    from secr.retry import is_transient_http
+
+    assert usage_limit_message(_USAGE_LIMIT_TEXT).startswith("LLM call failed")
+    assert usage_limit_message('{"messages": [{"content": "still working"}]}') is None
+    assert not is_transient_http(AIUsageLimitError("x"))
+
+
+def test_usage_limit_stops_polling_and_uses_up_the_retries(tmp_path):
+    from secr.ai_client import AIUsageLimitError
+
+    db, processor = _build(tmp_path, {"9": [_row("9", 1)]})
+    processor.max_retries = 3
+    ai = processor.normalize.ai
+    ai.get_csv_links = lambda chat_id: (_ for _ in ()).throw(AIUsageLimitError(_USAGE_LIMIT_TEXT))
+    sleeps = []
+    processor.normalize._sleep = sleeps.append
+    r = processor.process("9")
+    assert r.state == "COMPLETED_WITH_FILE_ERRORS" and "usage limit" in r.error
+    assert sleeps == []                                        # stopped after the first poll
+    assert db.attempts["9"] == 4                               # 1 + max_retries: no retry left
+    assert db.batch_status["9"] == st.FAILED                   # not claimable any more
+    assert r.files[0].usage_limit
 
 
 def test_no_retry_limit_without_the_column(tmp_path):

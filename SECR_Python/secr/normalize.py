@@ -30,7 +30,7 @@ from typing import Any
 from . import progress as pg
 from . import sheet_results as sr
 from . import status as st
-from .ai_client import CATEGORY_DISPLAY_NAMES, OdinClient, is_real_link
+from .ai_client import CATEGORY_DISPLAY_NAMES, AIUsageLimitError, OdinClient, is_real_link
 from .db import EsgDb
 from .downloader import download_link, filename_from_url
 from .excel_split import split_workbook
@@ -119,6 +119,7 @@ class NormalizeFlow:
                 log.exception("Unexpected error")
                 self._status(file_id, st.FAILED, f"Unexpected error: {exc}", log=log)
                 outcome = FileOutcome(file_id, file_name, "normalize", st.FAILED, str(exc))
+            outcome.usage_limit = ctx.usage_limit.is_set()
             self.progress.set(file_id, pg.DONE, log)  # finished, whatever the outcome
             log.info("Normalize finished for '%s': %s in %.1fs", file_name, outcome.status,
                      time.monotonic() - started)
@@ -281,6 +282,10 @@ class NormalizeFlow:
     def _submit(self, ctx: BatchContext, file_id: str, sheets: list[_Sheet], log) -> None:
         """Create a chat and upload the sheet for every sheet, in parallel."""
         def submit(sheet: _Sheet) -> None:
+            if ctx.usage_limit.is_set():
+                sheet.error = "not submitted: LLM API usage limit reached"
+                log.warning("Sheet %s not submitted: LLM API usage limit reached", sheet.name)
+                return
             try:
                 log.info("Submitting sheet '%s' (%s) to the AI agent", sheet.name, sheet.path.name)
 
@@ -302,6 +307,11 @@ class NormalizeFlow:
                 if not accepted:
                     log.warning("Upload of %s timed out; assuming it was accepted and polling anyway", sheet.name)
                 log.info("Sheet %s submitted, chat id %s", sheet.name, sheet.chat_id)
+            except AIUsageLimitError as exc:
+                ctx.usage_limit.set()
+                sheet.chat_id = ""
+                sheet.error = str(exc)
+                log.error("Sheet %s: %s; nothing more is sent to the AI for this batch", sheet.name, exc)
             except Exception as exc:
                 sheet.chat_id = ""
                 sheet.error = f"chat could not be created or message not sent ({exc})"
@@ -325,9 +335,17 @@ class NormalizeFlow:
                  self.max_poll_attempts)
 
         def poll(sheet: _Sheet, attempt: int) -> None:
+            if ctx.usage_limit.is_set():
+                return
             try:
                 with self._api_call():
                     links = self.ai.get_csv_links(sheet.chat_id)
+            except AIUsageLimitError as exc:  # cannot succeed before the date in the message: stop polling
+                ctx.usage_limit.set()
+                sheet.error = str(exc)
+                sheet.answered = True
+                log.error("Poll %d for %s: %s; polling stopped", attempt, sheet.name, exc)
+                return
             except Exception as exc:  # transient HTTP errors: try again next round
                 log.warning("Poll %d for %s failed: %s", attempt, sheet.name, exc)
                 return
@@ -349,6 +367,12 @@ class NormalizeFlow:
             pending = [s for s in pending if not s.answered]
             self.progress.set(file_id, pg.between(pg.SUBMITTED, pg.AI_DONE, total - len(pending), total), log)
             if not pending:
+                return
+            if ctx.usage_limit.is_set():
+                for sheet in pending:
+                    sheet.error = sheet.error or "polling stopped: LLM API usage limit reached"
+                log.error("LLM API usage limit reached: polling stopped for %d waiting sheet(s): %s",
+                          len(pending), ", ".join(s.name for s in pending))
                 return
             if attempt % 10 == 0:
                 log.info("Still waiting for %d sheet(s) after %d poll(s): %s", len(pending), attempt,

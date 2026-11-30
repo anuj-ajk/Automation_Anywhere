@@ -240,6 +240,11 @@ limit, a file that always fails would be retried on every run. `sql/AddAttemptCo
 * A successful retry sets `COMPLETE` as usual.
 * `force` / `--force` sets `AttemptCount` back to 0 first, so a batch rerun on purpose gets its retries again.
   `sql/ResetBatchesForTest.sql` resets it too.
+* **LLM API usage limit.** When Odin answers with the LLM's usage-limit error (`You have reached your specified
+  API usage limits. You will regain access on ...`), polling stops at once for every sheet of the batch,
+  nothing more is submitted, and the batch is not retried: `AttemptCount` is set straight to the limit
+  (`1 + max_batch_retries`) and the batch to `batch_status_retries_exhausted`. Rerun it with `force` once
+  access is back.
 
 The exhausted code must exist in `RefBatchStatus`. If it does not, a batch over the limit keeps its status and
 is skipped (nothing processed) on every run, with an error in the log. Without the column, or with
