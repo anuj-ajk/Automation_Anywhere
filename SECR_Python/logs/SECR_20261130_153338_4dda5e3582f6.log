@@ -1,0 +1,6 @@
+2026-11-30 15:33:38,879 INFO    [run 4dda5e3582f6] [MainThread] [secr] Log file: \\man-fs-v02\Public\!CC\Automation Anywhere\Automation Processes\Environmental Social and Governance\Automation_Anywhere\SECR_Python\logs\SECR_20261130_153338_4dda5e3582f6.log (level INFO)
+2026-11-30 15:33:38,883 INFO    [run 4dda5e3582f6] [MainThread] [secr.aa_entry] normalize_file: X:\Automation Anywhere\Automation Processes\Environmental Social and Governance\Automation_Anywhere\Test Files\Heron Portfolio.xlsx (local_file=True) -> \\man-fs-v02\Public\!CC\Automation Anywhere\Automation Processes\Environmental Social and Governance\Automation_Anywhere\SECR_Python\output
+2026-11-30 15:33:38,890 INFO    [run 4dda5e3582f6] [MainThread] [secr.local_normalize] Local file mode: S3 download skipped, using X:\Automation Anywhere\Automation Processes\Environmental Social and Governance\Automation_Anywhere\Test Files\Heron Portfolio.xlsx
+2026-11-30 15:33:42,812 INFO    [run 4dda5e3582f6] [MainThread] [secr.templates] Sheet 'elec & gas meters': no category recognised
+2026-11-30 15:33:42,814 INFO    [run 4dda5e3582f6] [MainThread] [secr.local_normalize] Heron Portfolio.xlsx: no sheet of a Python-normalized category (portfolio)
+2026-11-30 15:33:42,817 INFO    [run 4dda5e3582f6] [MainThread] [secr.aa_entry] normalize_file FAILED: No sheet of a category normalized in Python was recognised

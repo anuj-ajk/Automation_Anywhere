@@ -1,0 +1,7 @@
+2026-11-30 15:29:15,229 INFO    [run 0613eaac6788] [MainThread] [secr] Log file: \\man-fs-v02\Public\!CC\Automation Anywhere\Automation Processes\Environmental Social and Governance\Automation_Anywhere\SECR_Python\logs\SECR_20261130_152915_0613eaac6788.log (level INFO)
+2026-11-30 15:29:15,295 INFO    [run 0613eaac6788] [MainThread] [secr.aa_entry] normalize_file: X:\Automation Anywhere\Automation Processes\Environmental Social and Governance\Automation_Anywhere\Test Files\B&M Portfolio.xlsx (local_file=True) -> \\man-fs-v02\Public\!CC\Automation Anywhere\Automation Processes\Environmental Social and Governance\Automation_Anywhere\SECR_Python\output
+2026-11-30 15:29:15,316 INFO    [run 0613eaac6788] [MainThread] [secr.local_normalize] Local file mode: S3 download skipped, using X:\Automation Anywhere\Automation Processes\Environmental Social and Governance\Automation_Anywhere\Test Files\B&M Portfolio.xlsx
+2026-11-30 15:29:28,750 INFO    [run 0613eaac6788] [MainThread] [secr.templates] Sheet 'Sheet1': portfolio (dsf template, header row 2, score 0.84)
+2026-11-30 15:29:28,826 INFO    [run 0613eaac6788] [MainThread] [secr.local_normalize] Sheet 'Sheet1': 1394 portfolio record(s) from row 3 on
+2026-11-30 15:29:29,409 INFO    [run 0613eaac6788] [MainThread] [secr.local_normalize] portfolio: 1394 record(s) in -> 1830 row(s) out (1198 with errors) -> Portfolio_ESG_Normalized_Data_20261130_152928.csv
+2026-11-30 15:29:29,416 INFO    [run 0613eaac6788] [MainThread] [secr.aa_entry] normalize_file SUCCESS: portfolio: 1830 row(s), 1198 with errors
