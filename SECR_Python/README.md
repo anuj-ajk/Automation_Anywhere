@@ -28,7 +28,7 @@ pip install -r requirements.txt
 
 You also need the Microsoft ODBC Driver for SQL Server for the Energy Manager / NAV connections.
 
-Tests (no real DB / S3 / Odin needed, 51 tests): `python -m pytest tests`
+Tests (no real DB / S3 / Odin needed, 114 tests): `python -m pytest tests`
 
 **Work folder:** set `run.work_dir` to a short **local** folder, for example `%TEMP%\SECR_work` or `C:\SECR_work`.
 Environment variables are expanded.
@@ -91,6 +91,44 @@ Batch states in the summary / AA output:
 | `ALREADY_COMPLETED` | rerun and every file was already done; nothing loaded, batch set `COMPLETE` |
 | `SKIPPED` | another process holds the batch (DB lock) or it is `IN_PROGRESS` elsewhere |
 | `LOCKED` | its `FileUploadBatch` row is locked by another DB session (MySQL 1205, e.g. an uncommitted Workbench transaction): skipped completely, nothing read or loaded, status unchanged (exit code 2). `COMMIT`/`ROLLBACK` that session and run again |
+
+## Template recognition and Python normalization (Portfolio)
+
+After a file is downloaded from S3, Python can recognise each sheet's **template and category** from its header
+text and normalize it without the AI agent (rules of `Prompt/ESG Normalization Agent.md`). Only **Portfolio**
+is normalized in Python so far; the other categories are recognised and still go to the AI agent.
+
+* **Recognition** (`secr/templates.py`): the header row is found in the first 25 rows, and the headers are matched
+  to the category fields of `Templates/*_Template.xlsx`, the Data Setup Form (`Inspired ESG_SECR_DSF_...`) and
+  common client spellings. `template` = `standard_template` / `dsf` / `custom`. A score of 0.5 or more is
+  confident; 0.25–0.5 is assigned with `INVALID_CATEGORY`.
+* **Portfolio** (`secr/portfolio.py`): one row per site + utility (merged values kept and flagged
+  `DUPLICATE_RECORD`), one row per supplier when an MPAN/MPRN changed supplier (Current / Other Supplier dates
+  reconciled; the next contract starts the day after the previous ends; `CONFLICTING_CONTRACT_DATES`), dates to
+  `YYYY-MM-DD`, Building_Type from `Column Requirements/Portfolio.xlsx` (inferred from the site name when
+  blank), required fields -> `INCOMPLETE_DATA`. No record is dropped. The CSV has the schema columns + the 4
+  error columns, so it loads into `Staging_Portfolio` as an AI CSV would.
+* **In the batch pipeline:** set `run.python_categories: [portfolio]` in `config.yaml` (AA key
+  `python_categories = portfolio` overrides it for one call). A sheet recognised as Portfolio with confidence is
+  then normalized in Python and loaded; it is never sent to Odin.
+* **Fallback to the AI agent** (`run.python_fallback_to_ai: true`, the default; AA key `python_fallback_to_ai`):
+  the Python CSVs are loaded right after they are made, before anything is sent to Odin. A sheet whose
+  recognition, normalization, staging insert or `Load*` procedure fails is sent to the AI agent in the same
+  submit/poll round as the other sheets. Rows that the failed load left in that staging table for this file
+  are deleted first, and other Python sheets of the file that loaded into the same table are sent to the AI
+  with it, so no row is loaded twice. If the AI fails too, the file status names both reasons. With
+  `python_fallback_to_ai: false` a Python failure fails the sheet (stage `python` or `load` in `SheetResults`).
+* **One file, for testing** (writes CSVs only: no AI, no DB):
+
+  ```powershell
+  python -m secr normalize-file --local "D:\data\Portfolio.xlsx" --output-dir output   # local file, S3 skipped
+  python -m secr --config config.yaml normalize-file "uploads/42/file.xlsx"            # downloaded from S3
+  ```
+
+  From AA: function **`normalize_file`** with `file` (S3 path, or local path), `local_file` (`true` skips the
+  S3 download; no config or secrets needed), `output_dir` (default `SECR_Python\output`), `categories`.
+  Output JSON: `status`, `message`, `log_file`, `result.sheets[]` (category, template, header row, score) and
+  `result.outputs.portfolio` (CSV path, records in, rows out, rows with errors).
 
 ## Calling it from Automation Anywhere
 
@@ -443,6 +481,7 @@ All Odin calls and CSV downloads share one cap: odin.max_parallel_requests = 20
 | ST_Retrieve_and_Load_{Portfolio,Invoices,HH}Data | `source_systems.py` + `loader.py` (`DAISY_SPECS`) |
 | Framework ErrorHandler / SendEmailNotification | `notifier.py` + logging |
 | ReadMainConfig / ReadUserConfig / Credential Vault | `config.py` (YAML + environment variables) |
+| (new) template / category recognition, Python normalizers | `templates.py`, `portfolio.py`, `local_normalize.py` |
 | (DB access inside every bot) | `db.py` (PyMySQL sessions, locks, claims), `models.py`, `status.py`, `paths.py`, `logging_setup.py` |
 
 Status codes written to `UploadedFile` and `FileUploadBatch` are the same as in the bots
@@ -470,7 +509,7 @@ Status codes written to `UploadedFile` and `FileUploadBatch` are the same as in 
 
 ## Verification status
 
-The tests in `tests/` (`python -m pytest tests`, 51 tests) run the whole pipeline with fake DB / S3 / Odin /
+The tests in `tests/` (`python -m pytest tests`, 114 tests) run the whole pipeline with fake DB / S3 / Odin /
 source systems. They prove the parallel scheduling, the per-file status flow, claiming, and the CSV and Excel code.
 
 The logs in `logs/` show **runs against the real DEV environment** on 2026-11-23: batches 40 and 52 (S3 download,

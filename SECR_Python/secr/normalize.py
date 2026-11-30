@@ -50,6 +50,9 @@ class _Sheet:
     links: dict[str, str] = field(default_factory=dict)
     error: str = ""
     answered: bool = False
+    local: bool = False  # normalized in Python (links hold local CSV paths): no AI, no download
+    python_error: str = ""  # why Python normalization / load failed (the sheet then went to the AI agent)
+    python_rows: int = 0    # rows the Python CSV loaded
 
 
 class NormalizeFlow:
@@ -75,6 +78,12 @@ class NormalizeFlow:
         self._sheet_results_available: bool | None = None
         # UploadedFile.ProgressPercent (shared with the Daisy flow by runner.build)
         self.progress = pg.ProgressReporter(db)
+        # Categories normalized in Python instead of the AI agent (run.python_categories, e.g. ["portfolio"]).
+        # A sheet recognised as one of them with confidence never goes to Odin.
+        self.python_categories: tuple[str, ...] = ()
+        # Python failed for a sheet (recognition, normalization, CSV, staging insert or Load* procedure):
+        # True = send that sheet to the AI agent instead (run.python_fallback_to_ai); False = the sheet fails.
+        self.python_fallback_to_ai = True
 
     # ------------------------------------------------------------------ concurrency helpers
     @contextlib.contextmanager
@@ -179,30 +188,46 @@ class NormalizeFlow:
             return FileOutcome(file_id, file_name, "normalize", final,
                                split_errors.strip() or f"all {len(done)} sheet(s) already completed")
 
-        # 3. AI normalization: submit every sheet, then poll all chats together
-        with timed_step(log, "Step 3/4 AI normalization (submit + poll)"):
-            self._submit(ctx, file_id, sheets, log)
-            self.progress.set(file_id, pg.SUBMITTED, log)
-            self._poll(ctx, file_id, sheets, log)
+        # 3a. Template recognition: sheets of a category Python normalizes itself skip the AI agent. Their CSVs
+        #     are loaded at once, so a sheet whose Python result cannot be loaded still goes to the AI below.
+        self._normalize_in_python(file_id, sheets, work, log)
+        python_loaded, python_failed, python_errors = self._load_python_sheets(
+            ctx, file_id, sheets, records, keep_tables, work, log)
+        ai_sheets = [s for s in sheets if not s.local and not (s.python_error and not self.python_fallback_to_ai)]
+
+        # 3b. AI normalization: submit every other sheet, then poll all chats together
+        if ai_sheets:
+            with timed_step(log, "Step 3/4 AI normalization (submit + poll)"):
+                self._submit(ctx, file_id, ai_sheets, log)
+                self.progress.set(file_id, pg.SUBMITTED, log)
+                self._poll(ctx, file_id, ai_sheets, log)
+        else:
+            log.info("Step 3/4 AI normalization skipped: no sheet left for the AI agent")
+            self._status(file_id, st.NORMALIZING, log=log)
         self.progress.set(file_id, pg.AI_DONE, log)
-        ai_ok = [s for s in sheets if s.links]
-        ai_failed = [s for s in sheets if not s.links]
+        ai_ok = [s for s in ai_sheets if s.links]
+        ai_failed = [s for s in ai_sheets if not s.links]
+        for s in ai_failed:
+            if s.python_error:  # failed in Python and then in the AI agent: report both
+                s.error = (f"Python normalization failed ({s.python_error}), AI fallback: "
+                           f"{s.error or 'no CSV link returned'}")
         ai_errors = "".join(f" {s.name}: {s.error or 'no CSV link returned'}." for s in ai_failed)
         for bad in ai_failed:
             records[bad.name].fail(sr.STAGE_AI if bad.chat_id else sr.STAGE_SUBMIT,
                                    bad.error or "no CSV link returned")
-        ai_status = st.roll_up(len(ai_ok) + len(done), len(ai_failed), all_ok=st.NORMALIZATION_COMPLETED,
-                               none_ok=st.FAILED_WHILE_NORMALIZATION)
+        ai_status = st.roll_up(len(ai_ok) + len(done) + python_loaded, len(ai_failed) + python_failed,
+                               all_ok=st.NORMALIZATION_COMPLETED, none_ok=st.FAILED_WHILE_NORMALIZATION)
         self._status(file_id, ai_status, ai_errors or None, append=True, log=log)
         log.info("AI result: %d sheet(s) OK, %d failed -> %s", len(ai_ok), len(ai_failed), ai_status)
         for bad in ai_failed:
             log.warning("AI failed for sheet '%s': %s", bad.name, bad.error or "no CSV link returned")
-        for key in sorted({k for s in ai_ok for k in s.links}):
+        for key in sorted({k for s in ai_ok + [s for s in sheets if s.local] for k in s.links}):
             self._db(lambda s, k=key: s.add_recognized_category(file_id, CATEGORY_DISPLAY_NAMES[k]), log)
-        if not ai_ok:
+        if not ai_ok and not python_loaded:
             log.warning("No sheet was normalized; nothing to load")
             self._save_results(file_id, results, log)
-            return FileOutcome(file_id, file_name, "normalize", ai_status, ai_errors.strip())
+            return FileOutcome(file_id, file_name, "normalize", ai_status,
+                               ("".join(python_errors) + ai_errors).strip())
 
         # A category of a retried sheet that was loaded in an earlier run is not loaded twice.
         carried = 0
@@ -259,8 +284,11 @@ class NormalizeFlow:
                 record.category_failed(key, stage, exc)
                 load_errors.append(f" Error: {sr.redact(exc)} while processing {sheet.name} ({key}).")
                 log.error("Load failed for %s (%s): %s", sheet.name, key, sr.redact(exc))
-        for sheet in ai_ok:
+        for sheet in ai_ok + [s for s in sheets if s.local]:
             records[sheet.name].finish()
+        loaded += python_loaded
+        load_failed += python_failed
+        load_errors = python_errors + load_errors
 
         log.info("Step 4/4 download and load - done in %.1fs (%d loaded, %d failed)",
                  time.monotonic() - step_started, loaded, load_failed)
@@ -278,6 +306,106 @@ class NormalizeFlow:
                  f", {ok_total - loaded} completed earlier" if ok_total > loaded else "")
         return FileOutcome(file_id, file_name, "normalize", final,
                            (split_errors + ai_errors + "".join(load_errors)).strip())
+
+    def _normalize_in_python(self, file_id: str, sheets: list[_Sheet], work: Path, log) -> None:
+        """Recognise each split sheet; a confident match of a ``python_categories`` category is normalized here.
+
+        Anything that goes wrong (unreadable sheet, normalizer error) leaves the sheet to the AI agent.
+        """
+        if not self.python_categories:
+            return
+        from . import templates as tp
+        from .local_normalize import NORMALIZERS, normalize_sheets
+
+        wanted = [c for c in self.python_categories if c in NORMALIZERS]
+        stamp = time.strftime("%Y%m%d_%H%M%S")
+        for idx, sheet in enumerate(sheets, 1):
+            try:
+                detected = [(d, s) for d, s in tp.detect_file(sheet.path) if d.category in wanted and d.confident]
+                if not detected:
+                    continue
+                category = detected[0][0].category
+                csv_path = (work / "csv" /
+                            f"py{idx:02d}_{tp.CATEGORY_FILE_NAMES[category]}_ESG_Normalized_Data_{stamp}.csv")
+                out = normalize_sheets(category, [x for x in detected if x[0].category == category], csv_path)
+            except Exception as exc:
+                sheet.python_error = f"{type(exc).__name__}: {sr.redact(exc)}"
+                log.warning("Sheet '%s': Python normalization failed (%s)%s", sheet.name, sheet.python_error,
+                            "; the sheet goes to the AI agent" if self.python_fallback_to_ai else "")
+                continue
+            sheet.links = {category: str(csv_path)}
+            sheet.local = sheet.answered = True
+            log.info("Sheet '%s' recognised as %s (%s template) and normalized in Python: %d record(s) -> "
+                     "%d row(s), %d with errors", sheet.name, category, detected[0][0].template, out.records_in,
+                     out.rows_out, out.rows_with_errors)
+
+    def _load_python_sheets(self, ctx: BatchContext, file_id: str, sheets: list[_Sheet], records: dict,
+                            keep_tables: set, work: Path, log) -> tuple[int, int, list[str]]:
+        """Load the CSVs the Python normalizer wrote. Returns (loaded, failed, error texts).
+
+        A sheet whose CSV cannot be loaded goes back to the AI agent (``python_fallback_to_ai``). Rows already
+        inserted for this file into that staging table are deleted first, and the other Python sheets of the
+        file that loaded into the same table go to the AI agent too, so the fallback never loads a row twice.
+        With the fallback off, the failure is counted like any load failure.
+        """
+        loaded, failed, errors = 0, 0, []
+        if not self.python_fallback_to_ai:  # normalization failures fail the sheet
+            for sheet in (s for s in sheets if s.python_error):
+                failed += 1
+                records[sheet.name].fail(sr.STAGE_PYTHON, sheet.python_error)
+                errors.append(f" Error: Python normalization failed ({sheet.python_error}) for {sheet.name}.")
+        local = [s for s in sheets if s.local]
+        if not local:
+            return loaded, failed, errors
+        log.info("Loading %d CSV(s) normalized in Python", len(local))
+        for sheet in local:
+            if not sheet.local:  # sent back to the AI because another sheet of the same table failed
+                continue
+            (key, link), = sheet.links.items()
+            spec = NORMALIZED_SPECS[key]
+            record = records[sheet.name]
+            if key in record.categories and record.categories[key].ok:
+                log.info("Sheet %s: %s was already loaded in an earlier run; not loaded again", sheet.name, key)
+                loaded += 1
+                continue
+            try:
+                with self.db.session() as s:
+                    result = self.loader.load(s, spec, Path(link), work / "cleaned", file_id, ctx.report_id,
+                                              clear=spec.staging_table not in keep_tables)
+            except Exception as exc:
+                if not self.python_fallback_to_ai:
+                    failed += 1
+                    record.category_failed(key, sr.STAGE_LOAD, exc)
+                    errors.append(f" Error: {sr.redact(exc)} while processing {sheet.name} ({key}, Python).")
+                    log.error("Load of the Python CSV failed for %s (%s): %s", sheet.name, key, sr.redact(exc))
+                    continue
+                reason = f"load into {spec.staging_table} failed: {sr.redact(exc)}"
+                log.warning("Sheet '%s': %s; the sheet goes to the AI agent", sheet.name, reason)
+                for other in [o for o in local if o.local and o.links
+                              and NORMALIZED_SPECS[next(iter(o.links))].staging_table == spec.staging_table]:
+                    if other is not sheet and other.python_rows:
+                        loaded -= 1
+                        log.warning("Sheet '%s' was loaded into %s too; it goes to the AI agent with '%s' so no "
+                                    "row is loaded twice", other.name, spec.staging_table, sheet.name)
+                    self._fall_back(other, records[other.name], key,
+                                    reason if other is sheet else f"{sheet.name}: {reason}")
+                if spec.staging_table not in keep_tables:  # the AI load must not find the half-loaded rows
+                    self._db(lambda s, t=spec.staging_table: s.delete_staging_rows(t, file_id), log)
+                continue
+            sheet.python_rows = max(1, result.rows_inserted)
+            record.category_done(key, result.rows_inserted)
+            loaded += 1
+            log.info("Loaded %s (%s, normalized in Python): %d row(s)", sheet.name, key, result.rows_inserted)
+        return max(0, loaded), failed, errors
+
+    @staticmethod
+    def _fall_back(sheet: _Sheet, record, key: str, reason: str) -> None:
+        """Hand a Python-normalized sheet to the AI agent."""
+        sheet.python_error = reason
+        sheet.local = sheet.answered = False
+        sheet.links = {}
+        sheet.python_rows = 0
+        record.categories.pop(key, None)
 
     def _submit(self, ctx: BatchContext, file_id: str, sheets: list[_Sheet], log) -> None:
         """Create a chat and upload the sheet for every sheet, in parallel."""

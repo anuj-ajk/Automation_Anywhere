@@ -17,6 +17,11 @@ run:
   parallel_insert_min_rows: 20000   # rows per extra connection; smaller files use one connection
   batch_status_in_progress: IN_PROGRESS   # RefBatchStatus code set when a batch is picked up ("" = leave it)
   batch_status_on_file_errors: PARTIAL_FAILURE   # final batch status when some files failed (else COMPLETE)
+  # Categories normalized in Python instead of the AI agent, after the S3 download: each sheet's template /
+  # category is recognised from its headers, and a confident match is normalized by secr/<category>.py.
+  # Only "portfolio" exists so far. [] = every sheet goes to the AI agent (as before).
+  python_categories: []
+  python_fallback_to_ai: true       # a sheet Python cannot normalize or load goes to the AI agent (false: it fails)
   # Pending mode (AA pending = true / CLI --pending): batches are claimed atomically and free slots are refilled
   claimable_statuses: [PROCESSING, PARTIAL_FAILURE]   # must match pending_batches_query below
   claim_procedure: ClaimPendingBatches   # pending mode: claim up to N batches in one call ("" = one by one, see below)

@@ -8,6 +8,9 @@ In the bot:
            assign output : a String variable, e.g. sPythonOutput (JSON text)
     3. Python script: Close       -> session "SECR"
 
+A second function, normalize_file, recognises and normalizes ONE file in Python (CSV output only, no AI / DB);
+its keys are listed in its docstring. Manual tests of both: see the __main__ block at the end of this file.
+
 Input dictionary keys (AA "Dictionary of String" is fine - every value may be text):
     batch_ids     required  list of ids, or text "40,41,42" / "40;41" / "40 41"
     config_path   optional  path to config.yaml (default: config.yaml next to this file)
@@ -27,7 +30,11 @@ Input dictionary keys (AA "Dictionary of String" is fine - every value may be te
     max_runtime_minutes optional  pending mode: stop taking NEW batches after this many minutes (default: none)
     test_process  optional  "true": only insert into the Staging_* tables; the load / calculate stored
                             procedures are skipped (default false)
-    secrets       optional  dictionary of the SECR_* / AWS_* environment variables, if the bot
+    python_categories optional  categories normalized in Python instead of the AI agent, e.g. "portfolio";
+                            "none" = every sheet to the AI (default: run.python_categories in config.yaml)
+    python_fallback_to_ai optional  "true": a sheet Python cannot normalize or load goes to the AI agent;
+                            "false": that sheet fails (default: run.python_fallback_to_ai, normally true)
+    secrets     optional  dictionary of the SECR_* / AWS_* environment variables, if the bot
                             reads them from the Credential Vault instead of the machine environment
 
 Output: always a JSON string (never raises), e.g.
@@ -158,6 +165,11 @@ def run_batches(args) -> str:
         if args.get("max_runtime_minutes") not in (None, ""):
             cfg.run.pending_max_runtime_minutes = _as_int(args.get("max_runtime_minutes")) or 0
         cfg.run.test_process = _as_bool(args.get("test_process", "false"))
+        if args.get("python_categories") not in (None, ""):  # e.g. "portfolio"; "none" = everything to the AI
+            cfg.run.python_categories = tuple(
+                c.lower() for c in re.split(r"[,;\s]+", str(args["python_categories"])) if c and c.lower() != "none")
+        if args.get("python_fallback_to_ai") not in (None, ""):
+            cfg.run.python_fallback_to_ai = _as_bool(args["python_fallback_to_ai"])
         processor, db, notifier, log_file = build(cfg, debug=_as_bool(args.get("debug", "false")))
 
         from secr.logging_setup import get_logger
@@ -356,6 +368,69 @@ def _recipients(batches) -> list[dict]:
     return out
 
 
+def normalize_file(args) -> str:
+    """Recognise the template / category of ONE file and normalize it in Python (no AI, no DB load).
+
+    Dictionary keys:
+        file          required  S3 storage path (s3://bucket/key, https://... or a key), or with
+                                local_file = true a path on this machine
+        local_file    optional  "true": test with a local file; the S3 download is skipped (no AWS needed)
+        output_dir    optional  folder for the normalized CSVs (default: SECR_Python\\output)
+        categories    optional  categories to normalize, e.g. "portfolio" (default: every Python normalizer)
+        config_path   optional  config.yaml (S3 settings / log folder); not read with local_file = true
+        log_dir       optional  log folder (default: run.log_dir from the config, else SECR_Python\\logs)
+        debug         optional  "true" for verbose logging
+        secrets       optional  SECR_* / AWS_* values for the S3 download
+
+    Returns JSON: {"status": "SUCCESS"|"FAILED", "message", "log_file", "result": {...sheets, outputs...}}.
+    status is SUCCESS when at least one category CSV was written. Never raises.
+    """
+    log_file = ""
+    try:
+        if isinstance(args, str):
+            args = json.loads(args) if args.strip().startswith("{") else {"file": args}
+        args = dict(args or {})
+        source = str(args.get("file") or "").strip()
+        if not source:
+            return json.dumps({"status": "FAILED", "message": "No file was given (key 'file')", "log_file": ""})
+        local_file = _as_bool(args.get("local_file", "false"))
+        _apply_secrets(args.get("secrets"))
+
+        import logging
+
+        from secr.config import load_config
+        from secr.local_normalize import recognize_and_normalize
+        from secr.logging_setup import get_logger, setup_logging
+
+        config_path = Path(args.get("config_path") or HERE / "config.yaml")
+        cfg = None if local_file else load_config(config_path)  # local test: no config / secrets needed
+        log_dir = Path(args.get("log_dir") or (cfg.run.log_dir if cfg else HERE / "logs"))
+        _, _, log_file = setup_logging(log_dir, logging.DEBUG if _as_bool(args.get("debug", "false"))
+                                       else logging.INFO)
+        log = get_logger("secr.aa_entry")
+        storage = None
+        if not local_file:
+            from secr.storage import S3Storage
+
+            storage = S3Storage(cfg.s3)
+        output_dir = Path(os.path.expandvars(str(args.get("output_dir") or HERE / "output")))
+        categories = [c for c in re.split(r"[,;\s]+", str(args.get("categories") or "")) if c] or None
+        log.info("normalize_file: %s (local_file=%s) -> %s", source, local_file, output_dir)
+        result = recognize_and_normalize(source, output_dir, local_file=local_file, storage=storage,
+                                         categories=categories)
+        summary = result.summary()
+        written = ", ".join(f"{k}: {o.rows_out} row(s), {o.rows_with_errors} with errors"
+                            for k, o in result.outputs.items())
+        status = "SUCCESS" if result.outputs else "FAILED"
+        message = written or "No sheet of a category normalized in Python was recognised"
+        log.info("normalize_file %s: %s", status, message)
+        return json.dumps({"status": status, "message": message, "log_file": log_file, "result": summary},
+                          default=str)
+    except Exception as exc:
+        return json.dumps({"status": "FAILED", "message": f"{type(exc).__name__}: {exc}", "log_file": log_file,
+                           "trace": traceback.format_exc()})
+
+
 def _result(status, code, message, log_file="", batches=None, trace="") -> str:
     batches = batches or []
     out = {"status": status, "exit_code": code, "message": message, "log_file": log_file,
@@ -379,32 +454,60 @@ def _result(status, code, message, log_file="", batches=None, trace="") -> str:
 
 
 if __name__ == "__main__":
-    # Manual test with the same dictionary the AA bot passes:
-    #   python aa_entry.py          -> the pending batches (run.pending_batches_query in config.yaml)
-    #   python aa_entry.py 40,41    -> only these batch ids
+    # Manual test with the same dictionaries the AA bot passes. Every value may be text, as in AA.
+    #   python aa_entry.py                   -> run_batches: the pending batches (run.pending_batches_query)
+    #   python aa_entry.py 40,41             -> run_batches: only these batch ids
+    #   python aa_entry.py file <local path> -> normalize_file: local file, S3 skipped (no secrets needed)
+    #   python aa_entry.py s3 <storage path> -> normalize_file: downloaded from S3 first
+    SECRETS = {
+        "SECR_DB_USER": SECR_DB_USER,
+        "SECR_DB_PASSWORD": SECR_DB_PASSWORD,
+        "SECR_S3_BUCKET": SECR_S3_BUCKET,
+        "AWS_ACCESS_KEY_ID": AWS_ACCESS_KEY_ID,
+        "AWS_SECRET_ACCESS_KEY": AWS_SECRET_ACCESS_KEY,
+        "SECR_ODIN_API_KEY": SECR_ODIN_API_KEY,
+        "SECR_ODIN_API_SECRET": SECR_ODIN_API_SECRET,
+        "SECR_EM_CONNECTION_STRING": SECR_EM_CONNECTION_STRING,
+        "SECR_NAV_CONNECTION_STRING": SECR_NAV_CONNECTION_STRING,
+    }
+
+    if len(sys.argv) >= 3 and sys.argv[1].lower() in ("file", "s3"):
+        print(normalize_file(
+            {
+                "file": " ".join(sys.argv[2:]),         # local path, or S3 storage path (s3://..., https://..., key)
+                "local_file": sys.argv[1].lower() == "file",  # True: skip the S3 download (testing)
+                "output_dir": str(HERE / "output"),     # normalized CSVs: <Category>_ESG_Normalized_Data_<time>.csv
+                "categories": "portfolio",              # categories normalized in Python ("" = all available)
+                "config_path": str(HERE / "config.yaml"),  # S3 mode only; not read for a local file
+                "log_dir": str(HERE / "logs"),
+                "debug": False,
+                "secrets": SECRETS,                     # S3 mode only (SECR_S3_BUCKET / AWS_*)
+            }
+        ))
+        sys.exit(0) # exit after the normalize_file test, else run_batches below
+
     given_ids = " ".join(sys.argv[1:])
     print(run_batches(
         {
-            "batch_ids": given_ids,
-            "pending": not given_ids,       # no ids on the command line: take the pending batches
-            "pending_limit": 10,            # at most 10 pending batches per call ("" = all)
+            # --- which batches
+            "batch_ids": given_ids,             # "40,41,42" / "40;41" / "40 41", or "pending"
+            "pending": not given_ids,           # no ids on the command line: take the pending batches
+            "pending_limit": 10,                # pending mode: at most this many batches per call ("" = all)
+            "poll_seconds": 60,                 # pending mode: look for new batches at least this often
+            "max_runtime_minutes": "",          # pending mode: stop taking NEW batches after N minutes ("" = none)
+            "force": False,                     # True: also redo files already COMPLETED / batches IN_PROGRESS
+            # --- settings and folders
             "config_path": str(HERE / "config.yaml"),
-            "work_dir": r"%TEMP%\SECR_work",   # local temp folder (deleted after each batch)
+            "work_dir": r"%TEMP%\SECR_work",    # local temp folder (deleted after each batch)
             "log_dir": str(HERE / "logs"),
-            "max_batches": 10,
-            "max_files": 4,
+            "max_batches": 10,                  # batches in parallel
+            "max_files": 4,                     # files of one batch in parallel
             "debug": True,
-            "test_process": False,          # True: insert into Staging_* only, skip load/calculate procs
-            "secrets": {
-                "SECR_DB_USER": SECR_DB_USER,
-                "SECR_DB_PASSWORD": SECR_DB_PASSWORD,
-                "SECR_S3_BUCKET": SECR_S3_BUCKET,
-                "AWS_ACCESS_KEY_ID": AWS_ACCESS_KEY_ID,
-                "AWS_SECRET_ACCESS_KEY": AWS_SECRET_ACCESS_KEY,
-                "SECR_ODIN_API_KEY": SECR_ODIN_API_KEY,
-                "SECR_ODIN_API_SECRET": SECR_ODIN_API_SECRET,
-                "SECR_EM_CONNECTION_STRING": SECR_EM_CONNECTION_STRING,
-                "SECR_NAV_CONNECTION_STRING": SECR_NAV_CONNECTION_STRING,
-            },
+            "test_process": False,              # True: insert into Staging_* only, skip load/calculate procs
+            # --- Python normalization (template recognition, no AI)
+            "python_categories": "",            # e.g. "portfolio"; "none" = everything to the AI; "" = config.yaml
+            "python_fallback_to_ai": "",        # "true": a sheet Python cannot normalize/load goes to the AI;
+                                                # "false": it fails; "" = config.yaml (default true)
+            "secrets": SECRETS,
         }
     ))

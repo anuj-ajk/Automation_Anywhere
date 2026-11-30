@@ -84,6 +84,12 @@ def build(cfg: AppConfig, debug: bool = False) -> tuple[BatchProcessor, EsgDb, N
                                   submit_attempts=cfg.odin.submit_attempts,
                                   submit_retry_backoff=cfg.odin.submit_retry_backoff_seconds)
         normalize.resume_sheets = cfg.run.skip_completed_files  # force: every sheet again
+        normalize.python_categories = cfg.run.python_categories
+        normalize.python_fallback_to_ai = cfg.run.python_fallback_to_ai
+        if cfg.run.python_categories:
+            log.info("Normalized in Python (no AI) when recognised: %s; if Python fails: %s",
+                     ", ".join(cfg.run.python_categories),
+                     "AI fallback" if cfg.run.python_fallback_to_ai else "the sheet fails")
     except Exception as exc:
         log.warning("Normalize flow disabled: %s", exc)
     try:

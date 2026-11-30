@@ -29,6 +29,7 @@ __pycache__/
 
 # --- SECR Python port: local config and run folders ---
 SECR_Python/work/
+SECR_Python/output/
 
 # --- OS / editor ---
 Thumbs.db

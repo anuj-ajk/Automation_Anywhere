@@ -21,6 +21,7 @@ STAGE_SUBMIT = "submit"      # chat not created / sheet not uploaded to the AI a
 STAGE_AI = "ai"              # agent timed out or answered without a CSV link
 STAGE_DOWNLOAD = "download"  # normalized CSV could not be downloaded
 STAGE_LOAD = "load"          # staging insert or a stored procedure failed
+STAGE_PYTHON = "python"      # Python normalization failed and the AI fallback is switched off
 
 MAX_REASON = 1000
 _URL_QUERY = re.compile(r"(https?://[^\s?'\"]+)\?[^\s'\")]*")

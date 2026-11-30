@@ -132,6 +132,11 @@ class RunConfig:
     # Test process: only insert into the Staging_* tables; the Load* / Calculate* (and other post-load)
     # stored procedures are NOT called. Set from the AA dictionary key "test_process".
     test_process: bool = False
+    # Categories normalized in Python (template recognition + rules, no AI), e.g. ("portfolio",).
+    # Empty = every sheet goes to the AI agent as before.
+    python_categories: tuple = ()
+    # A sheet Python could not normalize or load goes to the AI agent instead (False: the sheet fails).
+    python_fallback_to_ai: bool = True
 
 
 @dataclass
@@ -247,6 +252,8 @@ def load_config(path: str | Path) -> AppConfig:
         claimable_statuses=tuple(str(c).strip().upper() for c in
                                  (r.get("claimable_statuses") or ("PROCESSING", "PARTIAL_FAILURE"))),
         claim_procedure=str(r.get("claim_procedure") or "").strip(),
+        python_fallback_to_ai=str(r.get("python_fallback_to_ai", True)).strip().lower() in ("1", "true", "yes", "y"),
+        python_categories=tuple(str(c).strip().lower() for c in (r.get("python_categories") or ()) if str(c).strip()),
         claim_batch_procedure=str(r.get("claim_batch_procedure") or "").strip(),
         pending_poll_seconds=int(r.get("pending_poll_seconds", 60)),
         pending_max_runtime_minutes=int(r.get("pending_max_runtime_minutes", 0)),

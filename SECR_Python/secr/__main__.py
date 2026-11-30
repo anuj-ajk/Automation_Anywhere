@@ -5,6 +5,8 @@ Examples:
     python -m secr --config config.yaml run --batch-file batches.txt
     python -m secr --config config.yaml run --pending
     python -m secr --config config.yaml run --batch-ids 40 --max-batches 1 --max-files 2
+    python -m secr normalize-file --local D:\data\Portfolio.xlsx          # recognise + normalize, no S3/AI/DB
+    python -m secr --config config.yaml normalize-file uploads/42/file.xlsx   # same, downloaded from S3
 """
 from __future__ import annotations
 
@@ -34,7 +36,34 @@ def _parse(argv):
     run.add_argument("--log-dir", help="Override run.log_dir")
     run.add_argument("--force", action="store_true",
                      help="Process every file again, also those already COMPLETED / DATA_NOT_AVAILABLE")
+
+    nf = sub.add_parser("normalize-file", help="Recognise one file's template/category and normalize it in "
+                                                "Python (writes CSVs only: no AI, no DB)")
+    nf.add_argument("file", help="S3 storage path, or a local path with --local")
+    nf.add_argument("--local", action="store_true", help="Local file: skip the S3 download (testing)")
+    nf.add_argument("--output-dir", default="output", help="Folder for the normalized CSVs (default: output)")
+    nf.add_argument("--categories", nargs="*", help="Categories to normalize (default: all Python normalizers)")
     return p.parse_args(argv)
+
+
+def _normalize_file(args) -> int:
+    import json
+    import logging
+
+    from .local_normalize import recognize_and_normalize
+    from .logging_setup import setup_logging
+
+    cfg = None if args.local else load_config(args.config)  # local test: no config / secrets needed
+    setup_logging(cfg.run.log_dir if cfg else Path("logs"), logging.DEBUG if args.debug else logging.INFO)
+    storage = None
+    if not args.local:
+        from .storage import S3Storage
+
+        storage = S3Storage(cfg.s3)
+    result = recognize_and_normalize(args.file, Path(args.output_dir), local_file=args.local, storage=storage,
+                                     categories=args.categories or None)
+    print(json.dumps(result.summary(), indent=2, default=str))
+    return 0 if result.outputs else 1
 
 
 def _batch_ids(args, cfg, db: EsgDb) -> list[str]:
@@ -46,6 +75,8 @@ def _batch_ids(args, cfg, db: EsgDb) -> list[str]:
 
 def main(argv=None) -> int:
     args = _parse(argv)
+    if args.command == "normalize-file":
+        return _normalize_file(args)
     cfg = load_config(args.config)
     apply_overrides(cfg, args.max_batches, args.max_files, force=args.force, work_dir=args.work_dir,
                     log_dir=args.log_dir, base=Path(args.config).resolve().parent)
