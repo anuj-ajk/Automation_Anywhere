@@ -40,9 +40,9 @@ from lookup_ref_config import (
 )
 
 CONFIG = {
-    "SOURCE_FILE" : r"D:\ESG Client Data Aquisition\Work\GHG Cleaning\ghg-conversion-factors-2025-flat-format_clean_output.xlsx",
+    "SOURCE_FILE" : r"D:\Automation_Anywhere\Factor_Normalizer\Output\ghg-conversion-factors-2025-flat-format_clean_output.xlsx",
     "SOURCE_SHEET" : "Factors by Category",
-    "OUTPUT_FILE" : r"D:\ESG Client Data Aquisition\Work\GHG Cleaning\2025_Factors_transformed.csv",
+    "OUTPUT_FILE" : r"D:\Automation_Anywhere\Factor_Normalizer\Output\2025_Factors_transformed.csv",
     "FACTOR_YEAR" : "2025",
 }
 

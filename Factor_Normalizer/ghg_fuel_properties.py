@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pandas as pd
 
-INPUT_FILE = r"D:\ESG Client Data Aquisition\Work\GHG Cleaning\ghg-conversion-factors-2024-full_set__for_advanced_users__v1_1.xlsx"
+INPUT_FILE = r"D:\Automation_Anywhere\Factor_Normalizer\Input\ghg-conversion-factors-2025-full-set.xlsx"
 SHEET_NAME = "Fuel properties"
-OUTPUT_FILE = r"D:\ESG Client Data Aquisition\Work\GHG Cleaning\GHG_Cleaning\Fuel_Properties_Normalized_2024.xlsx"
+OUTPUT_FILE = r"D:\Automation_Anywhere\Factor_Normalizer\Output\Fuel_Properties_Normalized_2025.xlsx"
 
 COLUMNS = [
     "Fuel Category",

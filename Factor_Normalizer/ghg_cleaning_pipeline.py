@@ -782,9 +782,9 @@ def main_pipeline(dArgs: dict) -> str:
 
 if __name__ == "__main__":
     args = {
-        "raw_file":        r"D:\ESG Client Data Aquisition\Work\GHG Cleaning\ghg-conversion-factors-2025-flat-format.xlsx",
-        "fuel_props_file": r"D:\ESG Client Data Aquisition\Work\GHG Cleaning\Fuel_Properties_Normalized.xlsx",
-        "output_file":     r"D:\ESG Client Data Aquisition\Work\GHG Cleaning\ghg-conversion-factors-2025-flat-format_clean_output.xlsx",
+        "raw_file":        r"D:\Automation_Anywhere\Factor_Normalizer\Input\ghg-conversion-factors-2025-flat-format.xlsx",
+        "fuel_props_file": r"D:\Automation_Anywhere\Factor_Normalizer\Output\Fuel_Properties_Normalized_2025.xlsx",
+        "output_file":     r"D:\Automation_Anywhere\Factor_Normalizer\Output\ghg-conversion-factors-2025-flat-format_clean_output.xlsx",
         "factor_year":     2025,
         "sheet_name":      "Factors by Category",
     }
