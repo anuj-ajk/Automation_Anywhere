@@ -31,7 +31,7 @@ import os
 from lookup_ref_config import (
     UOM_MAP, SCOPE_PREFIX, GROUP_ABBREV, CATNAME_ABBREV, SUBCAT_ABBREV,
     UOM_ABBREV, REFRIGERANT_NAMES_ORDERED, GASEOUS_CATEGORY_GROUP, GASEOUS_SUBCAT_MAP,
-    BIOMASS_SUBCAT, ELECTRICITY_CATNAME, LIQUID_FUEL_GROUP, LIQUID_SUBCAT_MAP, 
+    BIOMASS_SUBCAT, ELECTRICITY_LEVEL1, ELECTRICITY_CATNAME, LIQUID_FUEL_GROUP, LIQUID_SUBCAT_MAP,
     SOLID_FUEL_SUBCAT_MAP, HEAT_CATNAME, HEAT_STEAM_CAT,
     VEHICLE_FUEL_CATS, VEHICLE_FUEL_SUBCAT_MAP,HYBRID_VARIANTS, PHEV_VARIANTS,
     MOTORBIKE_LEVEL3_TO_CATNAME, MOTORBIKE_SUBCAT_VARIANTS,
@@ -181,7 +181,19 @@ def build_bioenergy(src):
 #          Also Scope 2 Electricity row
 
 def build_electricity(src):
-    elec = src[src["Level 1"].isin(ELECTRICITY_CATNAME)].copy()
+    # "Electricity: UK" is a Level 3 value (Level 1 is "UK electricity"). Filtering
+    # Level 1 on the Level 3 name matched nothing, so the Scope 2 / 3 building
+    # electricity rows (S2_E_EUK_0_KWH, S3_E_EUK_0_KWH) were silently dropped.
+    elec = src[
+        src["Level 1"].astype(str).str.strip().isin(ELECTRICITY_LEVEL1)
+        & src["Level 3"].astype(str).str.strip().isin(ELECTRICITY_CATNAME)
+    ].copy()
+    if elec.empty:
+        raise ValueError(
+            "Block E: no UK electricity row found (Level 1 in "
+            f"{ELECTRICITY_LEVEL1}, Level 3 in {ELECTRICITY_CATNAME}); "
+            "the Electricity factor (S2_E_EUK_0_KWH) would be missing."
+        )
     rows = []
     for _, r in elec.iterrows():
         rows.append({
@@ -938,6 +950,27 @@ def transform_ghg_factors(input_dict: dict) -> str:
         # ===========================================================================
 
         result["Unique Reference"] = result.apply(build_unique_ref, axis=1)
+
+        # The DB keeps one row per FactorYear + Unique Reference, so a repeated code
+        # silently overwrites a factor on load. Fail here instead.
+        dup_refs = result.loc[result["Unique Reference"].duplicated(keep=False), "Unique Reference"]
+        if not dup_refs.empty:
+            raise ValueError(
+                f"{dup_refs.nunique()} Unique Reference codes appear more than once "
+                f"(e.g. {sorted(dup_refs.unique())[:5]}); each code must map to one factor."
+            )
+
+        # An unmapped scope / group / category / unit falls back to SX / XX / REFXX in
+        # build_unique_ref, giving a code the calculation never looks up. Fail here instead.
+        placeholder = result["Unique Reference"].str.split("_").map(
+            lambda parts: any(p in ("SX", "XX", "REFXX") for p in parts)
+        )
+        if placeholder.any():
+            bad = result.loc[placeholder, ["Category Group", "Category Name", "Units", "Unique Reference"]]
+            raise ValueError(
+                f"{len(bad)} rows have no abbreviation mapping (add them to lookup_ref_config.py): "
+                f"{bad.head(5).to_dict('records')}"
+            )
         metadata["steps_completed"].append("Generate Unique Reference codes")
 
         # =========================================================================

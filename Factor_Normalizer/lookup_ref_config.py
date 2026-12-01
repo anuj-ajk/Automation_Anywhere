@@ -22,6 +22,7 @@ SCOPE_PREFIX = {
 
 # Category group abbreviation used in the reference code
 GROUP_ABBREV = {
+    "Cooling":                        "C",     # Cold Water -> S2_C_CW_0_KWH (CalculateSummary 'Chilled Water')
     "Electricity":                    "E",
     "Natural_Gas":                    "G",
     "Other_(CNG)":                    "OCNG",
@@ -71,6 +72,7 @@ GROUP_ABBREV = {
 
 # Category-name abbreviations for the reference code (middle segment)
 CATNAME_ABBREV = {
+    "Cold Water": "CW",
     "All artics": "ART1",
     "All HGVs": "ART2",
     "All rigids": "ART3",
@@ -510,6 +512,8 @@ BIOMASS_SUBCAT = {"Grass/straw": "Grass/straw",
                     "Wood pellets": "Wood pellets"}
 
 # Block E: UK ELEC Electricity → Electricity: UK (Scope 2)
+# Source hierarchy: Level 1 = "UK electricity", Level 3 = "Electricity: UK".
+ELECTRICITY_LEVEL1  = ["UK electricity"]
 ELECTRICITY_CATNAME = ["Electricity: UK"]
 
 # BLOCK F: Heat and steam → Purchased_Heat (Scope 2)
@@ -628,7 +632,11 @@ REFRIGERANT_SOURCE_LEVEL2 = [
 
 # BLOCK O: Scope 2 EV rows (Level 1 = UK electricity for EVs)
 
-ELECTRIC_VEHICLE_CAT = ["UK electricity for EVs", "UK electricity T&D for EVs"]
+# Generation factors only. "UK electricity T&D for EVs" is a Scope 3 transmission &
+# distribution loss factor: built as Scope 2 it took the same Unique Reference as the
+# generation row, and the DB load (unique FactorYear + UniqueReference) kept whichever
+# came last. The target (2024 Factors) has no T&D EV rows.
+ELECTRIC_VEHICLE_CAT = ["UK electricity for EVs"]
 
 EV_CARS_BY_SIZE = {"Small car", "Medium car", "Large car", "Average car"}
 
