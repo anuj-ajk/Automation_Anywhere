@@ -1327,11 +1327,12 @@ def test_without_the_sheet_results_column_every_sheet_is_processed(tmp_path):
     def missing(*_a):
         raise RuntimeError("(1054, \"Unknown column 'SheetResults' in 'field list'\")")
 
+    original = FakeSession.get_sheet_results
     FakeSession.get_sheet_results = missing
     try:
         out = flow.run_file(_ctx(tmp_path), _row("52", 77), get_logger())
     finally:
-        del FakeSession.get_sheet_results
+        FakeSession.get_sheet_results = original  # restore: `del` removed the method for every later test
     assert out.status == st.COMPLETED and db.sheet_results == {}
     assert flow._sheet_results_available is False
 
@@ -1467,3 +1468,105 @@ def test_progress_between():
 
     assert [between(30, 70, d, 4) for d in range(5)] == [30, 40, 50, 60, 70]
     assert between(30, 70, 1, 1000) == 30 and between(75, 99, 0, 0) == 99
+
+
+# ---------------------------------------------------------------- zip uploads
+def _zip_upload(path: Path, tmp: Path) -> Path:
+    """A zip as a user would upload it: two workbooks with the same sheet name (one in a folder), a CSV,
+    a readme and macOS / Office junk that must be skipped, and a member that tries to leave the folder."""
+    import zipfile
+
+    a = _many_sheets(tmp / "a.xlsx", 2)                     # S1, S2
+    b = _workbook(tmp / "b.xlsx")                           # Metrics, Instructions (skipped), Portfolio
+    with zipfile.ZipFile(path, "w") as zf:
+        zf.write(a, "Site A/a.xlsx")
+        zf.write(b, "b.xlsx")
+        zf.writestr("fuel.csv", "a,b\n1,2\n")
+        zf.writestr("readme.txt", "not data")
+        zf.writestr("__MACOSX/._a.xlsx", "junk")
+        zf.writestr("~$b.xlsx", "office lock file")
+        zf.writestr("../../escape.csv", "a\n1\n")
+    return path
+
+
+def test_zip_upload_is_extracted_and_every_sheet_returned(tmp_path):
+    from secr.excel_split import split_upload
+
+    out = tmp_path / "out"
+    results = split_upload(_zip_upload(tmp_path / "up.zip", tmp_path), out)
+    assert [r.sheet_name for r in results] == [
+        "Site A/a.xlsx > S1", "Site A/a.xlsx > S2", "b.xlsx > Metrics", "b.xlsx > Portfolio",
+        "fuel.csv", "../../escape.csv"]
+    assert all(r.ok and r.file_path.exists() for r in results)
+    # every file stays inside the output folder, whatever path the zip stored
+    assert all(out.resolve() in r.file_path.resolve().parents for r in results)
+    assert not (tmp_path.parent / "escape.csv").exists()
+
+
+def test_zip_upload_rerun_skips_completed_sheets(tmp_path):
+    from secr.excel_split import split_upload
+
+    up = _zip_upload(tmp_path / "up.zip", tmp_path)
+    done = {"Site A/a.xlsx > S1", "b.xlsx > Metrics", "b.xlsx > Portfolio", "fuel.csv"}
+    results = split_upload(up, tmp_path / "out", skip=done)
+    assert [r.sheet_name for r in results] == ["Site A/a.xlsx > S2", "../../escape.csv"]
+
+
+def test_zip_upload_errors(tmp_path):
+    import zipfile
+
+    import pytest
+
+    from secr.excel_split import SplitError, extract_zip, split_upload
+
+    bad = tmp_path / "bad.zip"
+    bad.write_bytes(b"not a zip")
+    with pytest.raises(SplitError, match="Cannot open zip"):
+        split_upload(bad, tmp_path / "o1")
+
+    only_pdf = tmp_path / "pdf.zip"
+    with zipfile.ZipFile(only_pdf, "w") as zf:
+        zf.writestr("report.pdf", "x")
+    with pytest.raises(SplitError, match="contains no"):
+        split_upload(only_pdf, tmp_path / "o2")
+
+    big = tmp_path / "big.zip"
+    with zipfile.ZipFile(big, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("a.csv", "0" * 5000)
+        zf.writestr("b.csv", "0")
+    with pytest.raises(SplitError, match="unpacks to"):
+        extract_zip(big, tmp_path / "o3", max_total_bytes=1000)
+    with pytest.raises(SplitError, match="at most 1 are allowed"):
+        extract_zip(big, tmp_path / "o4", max_members=1)
+
+    # one broken workbook does not stop the other files
+    mixed = tmp_path / "mixed.zip"
+    with zipfile.ZipFile(mixed, "w") as zf:
+        zf.writestr("broken.xlsx", "not a workbook")
+        zf.writestr("ok.csv", "a\n1\n")
+    res = split_upload(mixed, tmp_path / "o5")
+    assert [(r.sheet_name, r.ok) for r in res] == [("broken.xlsx", False), ("ok.csv", True)]
+
+
+def test_zip_upload_runs_through_the_normalize_flow(tmp_path):
+    import requests_stub  # noqa: F401
+
+    ai = SheetAI(str(_metrics_csv(tmp_path / "m.csv")))
+    db = FakeDb({})
+    flow = NormalizeFlow(db, FakeStorage(_zip_upload(tmp_path / "up.zip", tmp_path)), ai,
+                         StagingLoader("tester", True, 5, 1000, get_logger()), poll_interval=0,
+                         max_poll_attempts=5)
+    row = dict(_row("52", 88, name="SECR upload.zip"), FileVersion=1)
+    out = flow.run_file(_ctx(tmp_path), row, get_logger())
+
+    assert out.status == st.COMPLETED, out
+    assert len(ai.created) == 6                              # 4 sheets + 2 CSVs went to the AI
+    assert db.inserted["Staging_Metrics"] == 6
+    _, sheets = _sheet_results(db, 88)
+    assert set(sheets) == {"Site A/a.xlsx > S1", "Site A/a.xlsx > S2", "b.xlsx > Metrics",
+                           "b.xlsx > Portfolio", "fuel.csv", "../../escape.csv"}
+    assert all(s["status"] == "COMPLETED" for s in sheets.values())
+
+    ai.created.clear()                                       # rerun: everything is already done
+    out = flow.run_file(_ctx(tmp_path), row, get_logger())
+    assert out.status == st.COMPLETED and ai.created == []

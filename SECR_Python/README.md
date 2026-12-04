@@ -16,6 +16,19 @@ For the architecture, data flow, status model, concurrency design and risks, see
 * **`Source: Daisy` rows** (no file) → data for the client and report period is pulled from Energy Manager or NAV →
   CSV → same staging load (`daisy.py`).
 
+**Zip uploads:** an uploaded file ending in `.zip` is extracted first (`excel_split.split_upload`). Every
+`.xlsx` / `.xlsm` / `.xls` / `.csv` file inside it (folders included) goes through the same split, AI and load
+steps, all under the zip's `FileId`.
+
+* Sheets are named `<path in zip> > <sheet>` (a CSV just `<path in zip>`) in `SheetResults` and in the status
+  text, so equal sheet names of two workbooks stay apart, and a rerun retries only the failed ones.
+* Other files (PDF, images, readme, nested zips) and macOS / Office junk (`__MACOSX`, `~$` lock files, hidden
+  files) are skipped with a warning in the log.
+* A file inside the zip that cannot be extracted or opened fails as one "sheet"; the other files go on.
+* Files are written under generated short names, never the paths stored in the zip, so a crafted path cannot
+  leave the work folder. A zip with more than 500 supported files or over 2 GiB unpacked fails the file
+  (`ZIP_MAX_MEMBERS` / `ZIP_MAX_TOTAL_BYTES` in `excel_split.py`).
+
 ## Setup
 
 ```powershell

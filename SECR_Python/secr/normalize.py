@@ -33,7 +33,7 @@ from . import status as st
 from .ai_client import CATEGORY_DISPLAY_NAMES, AIUsageLimitError, OdinClient, is_real_link
 from .db import EsgDb
 from .downloader import download_link, filename_from_url
-from .excel_split import split_workbook
+from .excel_split import split_upload
 from .loader import NORMALIZED_SPECS, StagingLoader
 from .logging_setup import ContextLogger, get_logger, log_context, timed_step
 from .models import BatchContext, FileOutcome
@@ -152,10 +152,11 @@ class NormalizeFlow:
         keep_tables = {NORMALIZED_SPECS[c.category].staging_table for r in results.sheets.values()
                        for c in r.categories.values() if c.ok and c.category in NORMALIZED_SPECS}
 
-        # 2. Split into one workbook per sheet (non-Excel files pass through)
+        # 2. Split into one workbook per sheet (non-Excel files pass through; a zip is extracted first and
+        #    every Excel / CSV file in it is split the same way)
         try:
             with timed_step(log, "Step 2/4 split workbook into sheets"):
-                split = split_workbook(local, work / "sheets", skip=done)
+                split = split_upload(local, work / "sheets", skip=done)
         except Exception as exc:
             msg = f"Unable to split the file: {exc}"
             log.error(msg)
