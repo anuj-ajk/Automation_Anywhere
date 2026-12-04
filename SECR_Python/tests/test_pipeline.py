@@ -1488,3 +1488,79 @@ def test_progress_between():
 
     assert [between(30, 70, d, 4) for d in range(5)] == [30, 40, 50, 60, 70]
     assert between(30, 70, 1, 1000) == 30 and between(75, 99, 0, 0) == 99
+
+
+# ---------------------------------------------------------------- one log file per day
+def _close_secr_handlers():
+    import logging
+
+    logger = logging.getLogger("secr")
+    for h in list(logger.handlers):
+        logger.removeHandler(h)
+        h.close()
+
+
+def test_runs_of_one_day_share_one_log_file(tmp_path):
+    from datetime import datetime
+
+    from secr.logging_setup import setup_logging
+
+    logs = tmp_path / "logs"
+    try:
+        log1, run1, file1 = setup_logging(logs)
+        log1.info("first run line")
+        log2, run2, file2 = setup_logging(logs)              # AA keeps the session open: a second call
+        log2.info("second run line")
+    finally:
+        _close_secr_handlers()
+    assert file1 == file2 == str(logs / f"SECR_{datetime.now():%Y%m%d}.log")
+    text = Path(file1).read_text(encoding="utf-8")
+    assert f"[run {run1}]" in text and f"[run {run2}]" in text and run1 != run2
+    assert text.index("first run line") < text.index("second run line")    # appended, nothing overwritten
+    assert text.count("==========") == 4                                   # one "Run ... started" line per run
+    assert [p.name for p in logs.glob("*.log")] == [Path(file1).name]
+
+
+def test_daily_log_rolls_over_at_midnight_and_per_run_mode_still_works(tmp_path):
+    import logging
+    from datetime import datetime
+
+    from secr.logging_setup import DailyFileHandler, setup_logging
+
+    handler = DailyFileHandler(tmp_path)
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    for stamp, msg in ((datetime(2026, 12, 4, 23, 59, 59), "before"), (datetime(2026, 12, 5, 0, 0, 1), "after")):
+        rec = logging.LogRecord("secr", logging.INFO, __file__, 1, msg, None, None)
+        rec.created = stamp.timestamp()
+        handler.handle(rec)
+    handler.close()
+    assert (tmp_path / "SECR_20261204.log").read_text(encoding="utf-8").strip() == "before"
+    assert (tmp_path / "SECR_20261205.log").read_text(encoding="utf-8").strip() == "after"
+
+    try:
+        _, run_id, file = setup_logging(tmp_path / "per_run", daily=False)
+    finally:
+        _close_secr_handlers()
+    assert Path(file).name.endswith(f"_{run_id}.log")
+
+
+def test_several_processes_append_to_the_same_daily_log(tmp_path):
+    import subprocess
+
+    script = (
+        "import logging, sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]);"
+        "from secr.logging_setup import DailyFileHandler;"
+        "h = DailyFileHandler(Path(sys.argv[2])); h.setFormatter(logging.Formatter('%(message)s'));"
+        "log = logging.getLogger('p'); log.addHandler(h); log.setLevel(logging.INFO);"
+        "[log.info('proc %s line %04d ' + 'x' * 200, sys.argv[3], i) for i in range(300)]; h.close()"
+    )
+    root = str(Path(__file__).resolve().parents[1])
+    procs = [subprocess.Popen([sys.executable, "-c", script, root, str(tmp_path), str(n)]) for n in range(4)]
+    assert all(p.wait(timeout=120) == 0 for p in procs)
+    (log_file,) = tmp_path.glob("SECR_*.log")
+    lines = log_file.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 1200                                 # no line lost or overwritten
+    assert all(line.startswith("proc ") and line.endswith("x" * 200) for line in lines)  # none torn apart
+    for n in range(4):
+        mine = [ln for ln in lines if ln.startswith(f"proc {n} ")]
+        assert mine == sorted(mine) and len(mine) == 300

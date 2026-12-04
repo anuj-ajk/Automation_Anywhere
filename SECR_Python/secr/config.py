@@ -85,6 +85,8 @@ class RunConfig:
     work_dir: Path = Path("work")
     log_dir: Path = Path("logs")
     keep_work_files: bool = False
+    # One log file per day (SECR_<yyyymmdd>.log) shared by all runs; False = one new file per run.
+    daily_log_file: bool = True
     created_by: str = ""
     serialize_staging_loads: bool = True
     staging_lock_timeout_seconds: int = 900
@@ -242,6 +244,7 @@ def load_config(path: str | Path) -> AppConfig:
         work_dir=resolve(r.get("work_dir", "work")),
         log_dir=resolve(r.get("log_dir", "logs")),
         keep_work_files=bool(r.get("keep_work_files", False)),
+        daily_log_file=bool(r.get("daily_log_file", True)),
         created_by=r.get("created_by") or getpass.getuser(),
         serialize_staging_loads=bool(r.get("serialize_staging_loads", True)),
         staging_lock_timeout_seconds=int(r.get("staging_lock_timeout_seconds", 900)),

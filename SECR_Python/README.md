@@ -319,7 +319,16 @@ Batch progress = the average over its files (query in the SQL file).
 
 ## Logging
 
-Each run writes one log file to `run.log_dir` (its path is in the AA output as `log_file`), and the same lines go to the console.
+All runs of one day write to **one log file per day**, `run.log_dir\SECR_<yyyymmdd>.log`. Its path is in the AA
+output as `log_file`, and the same lines go to the console.
+
+* Each run appends to the day's file and starts with `========== Run <id> started (pid N) ==========`. To read
+  one run only, search for `[run <id>]`.
+* A run that goes past midnight carries on in the next day's file.
+* Several bots or processes can write to the same file at once. Each line is written under a lock on
+  `SECR.log.lock` in the log folder, so lines from different processes are never lost or overwritten.
+* `run.daily_log_file: false` restores one new file per run (`SECR_<yyyymmdd>_<hhmmss>_<run id>.log`).
+* Old files are not deleted automatically.
 Every line shows the run, the thread, the module and the batch/file it belongs to:
 
 ```
@@ -405,6 +414,7 @@ All Odin calls and CSV downloads share one cap: odin.max_parallel_requests = 20
 | `run` | `max_parallel_batches` / `max_parallel_files_per_batch` | 10 / 4 | batches at once / files of one batch at once |
 | `run` | `max_db_connections` | 20 | max connections this process opens (min `max_parallel_batches + 1`; past it workers wait) |
 | `run` | `work_dir`, `log_dir` | `work`, `logs` | local temp folder (deleted per batch) and log folder; `%VARS%` expanded, relative = from the config file's folder |
+| `run` | `daily_log_file` | true | one log file per day (`SECR_<yyyymmdd>.log`) shared by all runs; false = one file per run |
 | `run` | `keep_work_files` | false | keep downloaded / split / CSV files for debugging |
 | `run` | `created_by` | OS user | passed to `LoadHHData` / `CalculateInvoiceData` |
 | `run` | `serialize_staging_loads`, `staging_lock_timeout_seconds` | true, 900 | one load per staging table at a time (MySQL `GET_LOCK`) |
