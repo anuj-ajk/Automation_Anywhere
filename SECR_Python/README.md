@@ -472,6 +472,7 @@ Status codes written to `UploadedFile` and `FileUploadBatch` are the same as in 
 | Batch `COMPLETE` | set before the Daisy sync ran | set after all files of the batch finished |
 | Batch with failed files | `COMPLETE` | `PARTIAL_FAILURE` if that code exists in `RefBatchStatus`, else `COMPLETE` |
 | SQL | values pasted into SQL, quotes escaped by hand | parameterised queries everywhere |
+| Sheet (or CSV) with no data rows: empty, or a header row only | sent to the AI, which fails (`400 Client Error` on `/v4/chat/message`) | not sent to the AI. In `SheetResults` it is `NO_DATA`, which is not a failure. If no sheet of the file has data, the file is `DATA_NOT_AVAILABLE` ("No data available in the file: ...") |
 | AI answered without any CSV link | counted as success | counted as failed for that sheet |
 | AI returns `NA` for a category | — | only real `http(s)` links are used. `NA` / `N/A` / `null` / empty values are left out: not downloaded, not counted as failures, not added to `CategoryRecognized` |
 | A sheet failed in AI but the rest loaded | final status `COMPLETED` | final status `PARTIAL_FAILURE` |

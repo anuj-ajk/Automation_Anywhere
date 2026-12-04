@@ -14,6 +14,7 @@ from datetime import datetime
 
 COMPLETED = "COMPLETED"
 FAILED = "FAILED"
+NO_DATA = "NO_DATA"  # the sheet is empty or has a header only: not sent to the AI, not a failure
 
 # Where a FAILED sheet / category stopped.
 STAGE_SPLIT = "split"        # the sheet could not be copied out of the workbook
@@ -81,6 +82,10 @@ class SheetRecord:
 
     def fail(self, stage: str, reason) -> None:
         self.status, self.stage, self.reason, self.updated_at = FAILED, stage, _reason(reason), _now()
+
+    def no_data(self) -> None:
+        self.status, self.stage, self.reason, self.updated_at = NO_DATA, STAGE_SPLIT, "no data rows", _now()
+        self.categories = {}
 
     def category_done(self, key: str, rows: int) -> None:
         self.categories[key] = CategoryRecord(key, COMPLETED, int(rows))

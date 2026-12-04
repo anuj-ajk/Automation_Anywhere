@@ -216,7 +216,9 @@ def _workbook(path: Path) -> Path:
     wb.active.append(["a", "b"])
     wb.active.append([1, 2])
     wb.create_sheet("Instructions").append(["skip me"])
-    wb.create_sheet("Portfolio").append(["x"])
+    portfolio = wb.create_sheet("Portfolio")
+    portfolio.append(["x"])
+    portfolio.append([1])  # a header-only sheet counts as "no data" and is not sent to the AI
     wb.save(path)
     return path
 
@@ -594,8 +596,11 @@ def _many_sheets(path: Path, n: int) -> Path:
     wb = Workbook()
     wb.active.title = "S1"
     wb.active.append(["a"])
+    wb.active.append([1])
     for i in range(2, n + 1):
-        wb.create_sheet(f"S{i}").append(["a"])
+        ws = wb.create_sheet(f"S{i}")
+        ws.append(["a"])
+        ws.append([i])  # header + one data row: a header-only sheet is "no data"
     wb.save(path)
     return path
 
@@ -1348,11 +1353,12 @@ def test_without_the_sheet_results_column_every_sheet_is_processed(tmp_path):
     def missing(*_a):
         raise RuntimeError("(1054, \"Unknown column 'SheetResults' in 'field list'\")")
 
+    original = FakeSession.get_sheet_results
     FakeSession.get_sheet_results = missing
     try:
         out = flow.run_file(_ctx(tmp_path), _row("52", 77), get_logger())
     finally:
-        del FakeSession.get_sheet_results
+        FakeSession.get_sheet_results = original  # restore: `del` removed the method for every later test
     assert out.status == st.COMPLETED and db.sheet_results == {}
     assert flow._sheet_results_available is False
 
@@ -1564,3 +1570,69 @@ def test_several_processes_append_to_the_same_daily_log(tmp_path):
     for n in range(4):
         mine = [ln for ln in lines if ln.startswith(f"proc {n} ")]
         assert mine == sorted(mine) and len(mine) == 300
+
+# ---------------------------------------------------------------- empty sheets / files
+def _sheets_workbook(path: Path, sheets: dict) -> Path:
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    wb.remove(wb.active)
+    for name, rows in sheets.items():
+        ws = wb.create_sheet(name)
+        for row in rows:
+            ws.append(row)
+    wb.save(path)
+    return path
+
+
+def test_split_marks_empty_and_header_only_sheets(tmp_path):
+    src = _sheets_workbook(tmp_path / "w.xlsx", {
+        "Data": [["a", "b"], [1, 2]],
+        "Blank": [],
+        "HeaderOnly": [["a", "b"]],
+        "Spaces": [["a"], ["   "], [None]],
+        "NoHeader": [[None], [5], [6]]})
+    res = {r.sheet_name: r for r in split_workbook(src, tmp_path / "out")}
+    assert [n for n, r in res.items() if r.empty] == ["Blank", "HeaderOnly", "Spaces"]
+    assert all(r.ok for r in res.values())                   # empty is not an error
+    assert res["Data"].file_path.exists() and res["NoHeader"].file_path.exists()
+    assert res["Blank"].file_path is None
+
+    for text, empty in (("", True), ("a,b\n", True), ("a,b\n,\n", True), ("a,b\n1,2\n", False)):
+        csv_file = tmp_path / "x.csv"
+        csv_file.write_text(text, encoding="utf-8")
+        assert split_workbook(csv_file, tmp_path / "out")[0].empty is empty, text
+
+
+def _empty_flow(tmp_path, src):
+    import requests_stub  # noqa: F401
+
+    ai = SheetAI(str(_metrics_csv(tmp_path / "m.csv")))
+    db = FakeDb({})
+    flow = NormalizeFlow(db, FakeStorage(src), ai, StagingLoader("tester", True, 5, 1000, get_logger()),
+                         poll_interval=0, max_poll_attempts=5)
+    return db, ai, flow
+
+
+def test_file_without_data_is_data_not_available_and_never_sent_to_the_ai(tmp_path):
+    src = _sheets_workbook(tmp_path / "e.xlsx", {"Portfolio": [["Site", "kWh"]], "Transport": []})
+    db, ai, flow = _empty_flow(tmp_path, src)
+    out = flow.run_file(_ctx(tmp_path), dict(_row("52", 90), FileVersion=1), get_logger())
+
+    assert out.status == st.DATA_NOT_AVAILABLE, out
+    assert "No data available" in out.detail and "Portfolio" in out.detail
+    assert ai.created == [] and ai.polls == {}               # no chat, no upload, no 400 from Odin
+    assert db.status["90"] == st.DATA_NOT_AVAILABLE and db.inserted == {}
+    _, sheets = _sheet_results(db, 90)
+    assert {n: s["status"] for n, s in sheets.items()} == {"Portfolio": "NO_DATA", "Transport": "NO_DATA"}
+
+
+def test_empty_sheets_next_to_data_sheets_do_not_fail_the_file(tmp_path):
+    src = _sheets_workbook(tmp_path / "m.xlsx", {"Metrics": [["a"], [1]], "Notes": [["only a title"]]})
+    db, ai, flow = _empty_flow(tmp_path, src)
+    out = flow.run_file(_ctx(tmp_path), dict(_row("52", 91), FileVersion=1), get_logger())
+
+    assert out.status == st.COMPLETED, out
+    assert ai.created == ["Sheet_Metrics.xlsx"]              # only the sheet with data went to the AI
+    _, sheets = _sheet_results(db, 91)
+    assert sheets["Metrics"]["status"] == "COMPLETED" and sheets["Notes"]["status"] == "NO_DATA"
