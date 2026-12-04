@@ -410,6 +410,7 @@ All Odin calls and CSV downloads share one cap: odin.max_parallel_requests = 20
 | `run` | `serialize_staging_loads`, `staging_lock_timeout_seconds` | true, 900 | one load per staging table at a time (MySQL `GET_LOCK`) |
 | `run` | `insert_chunk_size`, `insert_connections`, `parallel_insert_min_rows` | 1000, 4, 20000 | bulk insert tuning |
 | `run` | `skip_completed_files`, `completed_statuses`, `clear_staging_before_load` | true, `[COMPLETED, DATA_NOT_AVAILABLE]`, true | rerun behaviour |
+| `run` | `skip_sheet_keywords` | `[instruction, start, lookup, comparison, original, qa action]` | a sheet whose name contains one of these words (any case) is not split, sent to the AI or loaded; `[]` = skip none. The bot used `instructions`, so a sheet named `Instruction` was processed; now it is skipped |
 | `run` | `batch_status_in_progress`, `batch_status_on_file_errors` | `IN_PROGRESS`, `PARTIAL_FAILURE` | batch status codes written to `RefBatchStatus` |
 | `run` | `claimable_statuses`, `pending_batches_query` | `[PROCESSING, PARTIAL_FAILURE]`, none | which batches pending mode takes |
 | `run` | `claim_procedure`, `claim_batch_procedure`, `release_stale_procedure` | empty | stored procedure names; empty = Python runs the same SQL (the shipped `config.yaml` sets all three) |

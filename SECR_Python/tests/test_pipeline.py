@@ -260,6 +260,27 @@ def test_split_skips_instruction_sheets(tmp_path):
     assert split_workbook(csv_file, tmp_path / "out")[0].file_path == csv_file
 
 
+def test_split_skip_keywords_singular_and_configurable(tmp_path):
+    from openpyxl import Workbook
+
+    from secr.config import _keywords
+
+    wb = Workbook()
+    wb.active.title = "Instruction"                           # singular: the bot's list let this through
+    for name in ("INSTRUCTION SHEET", "Portfolio", "Read Me"):
+        wb.create_sheet(name).append(["x"])
+    src = wb.save(tmp_path / "w.xlsx") or tmp_path / "w.xlsx"
+
+    names = lambda **kw: [r.sheet_name for r in split_workbook(src, tmp_path / "out", **kw)]  # noqa: E731
+    assert names() == ["Portfolio", "Read Me"]
+    assert names(skip_keywords=["read me"]) == ["Instruction", "INSTRUCTION SHEET", "Portfolio"]
+    assert names(skip_keywords=[]) == ["Instruction", "INSTRUCTION SHEET", "Portfolio", "Read Me"]
+
+    assert "instruction" in _keywords(None)                  # setting left out: default list
+    assert _keywords([]) == ()                               # []: skip nothing
+    assert _keywords("Read Me, Notes") == ("read me", "notes")
+
+
 def test_parse_agent_response():
     assert parse_agent_response({"messages": []}) is None
     body = {"messages": [{"json_response":

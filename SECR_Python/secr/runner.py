@@ -84,6 +84,7 @@ def build(cfg: AppConfig, debug: bool = False) -> tuple[BatchProcessor, EsgDb, N
                                   submit_attempts=cfg.odin.submit_attempts,
                                   submit_retry_backoff=cfg.odin.submit_retry_backoff_seconds)
         normalize.resume_sheets = cfg.run.skip_completed_files  # force: every sheet again
+        normalize.skip_sheet_keywords = cfg.run.skip_sheet_keywords
     except Exception as exc:
         log.warning("Normalize flow disabled: %s", exc)
     try:
@@ -141,6 +142,7 @@ def _log_settings(cfg: AppConfig, log) -> None:
              "Odin call(s) in flight; source environment: %s", cfg.odin.poll_interval_seconds,
              cfg.odin.max_poll_attempts, cfg.odin.max_parallel_sheets, cfg.odin.max_parallel_requests,
              cfg.sources.environment)
+    log.info("Sheets skipped when their name contains: %s", ", ".join(r.skip_sheet_keywords) or "(none)")
     log.info("Secrets: %s", ", ".join(f"{v}={'set' if os.environ.get(v) else 'NOT SET'}" for v in _SECRET_VARS))
 
 

@@ -17,6 +17,9 @@ run:
   parallel_insert_min_rows: 20000   # rows per extra connection; smaller files use one connection
   batch_status_in_progress: IN_PROGRESS   # RefBatchStatus code set when a batch is picked up ("" = leave it)
   batch_status_on_file_errors: PARTIAL_FAILURE   # final batch status when some files failed (else COMPLETE)
+  # Sheets whose name CONTAINS one of these words (any case) are not split, sent to the AI or loaded.
+  # "instruction" also matches "Instructions" / "Instruction Sheet". [] = skip no sheet; leave out = this list.
+  skip_sheet_keywords: [instruction, start, lookup, comparison, original, qa action]
   # Pending mode (AA pending = true / CLI --pending): batches are claimed atomically and free slots are refilled
   claimable_statuses: [PROCESSING, PARTIAL_FAILURE]   # must match pending_batches_query below
   claim_procedure: ClaimPendingBatches   # pending mode: claim up to N batches in one call ("" = one by one, see below)

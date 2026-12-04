@@ -71,6 +71,8 @@ class NormalizeFlow:
         self.submit_retry_backoff = float(submit_retry_backoff)
         # Rerun: skip the sheets UploadedFile.SheetResults lists as COMPLETED (False = force: redo all).
         self.resume_sheets = True
+        # Sheets whose name contains one of these words are skipped (run.skip_sheet_keywords; None = default).
+        self.skip_sheet_keywords = None
         # None until the first read: False when UploadedFile.SheetResults does not exist (column not added).
         self._sheet_results_available: bool | None = None
         # UploadedFile.ProgressPercent (shared with the Daisy flow by runner.build)
@@ -155,7 +157,8 @@ class NormalizeFlow:
         # 2. Split into one workbook per sheet (non-Excel files pass through)
         try:
             with timed_step(log, "Step 2/4 split workbook into sheets"):
-                split = split_workbook(local, work / "sheets", skip=done)
+                split = split_workbook(local, work / "sheets", skip=done,
+                                       skip_keywords=self.skip_sheet_keywords)
         except Exception as exc:
             msg = f"Unable to split the file: {exc}"
             log.error(msg)

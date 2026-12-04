@@ -18,6 +18,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .excel_split import SKIP_SHEET_KEYWORDS
+
 DEFAULT_AI_MESSAGE = (
     "extract and make sure not to skip any records then normalize and return the csv file link"
 )
@@ -132,6 +134,8 @@ class RunConfig:
     # Test process: only insert into the Staging_* tables; the Load* / Calculate* (and other post-load)
     # stored procedures are NOT called. Set from the AA dictionary key "test_process".
     test_process: bool = False
+    # Sheets whose name contains one of these words (any case) are not split, sent to the AI or loaded.
+    skip_sheet_keywords: tuple = SKIP_SHEET_KEYWORDS
 
 
 @dataclass
@@ -160,6 +164,15 @@ def _section(raw: dict[str, Any], name: str) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValueError(f"Config section '{name}' must be a mapping")
     return value
+
+
+def _keywords(value: Any) -> tuple:
+    """run.skip_sheet_keywords: missing = the default list; [] = skip no sheet; a text is split on commas."""
+    if value is None:
+        return SKIP_SHEET_KEYWORDS
+    if isinstance(value, str):
+        value = value.split(",")
+    return tuple(str(k).strip().lower() for k in value if str(k).strip())
 
 
 def load_config(path: str | Path) -> AppConfig:
@@ -255,6 +268,7 @@ def load_config(path: str | Path) -> AppConfig:
         release_stale_procedure=str(r.get("release_stale_procedure") or "").strip(),
         max_batch_retries=int(r.get("max_batch_retries", 3) if r.get("max_batch_retries", 3) is not None else -1),
         batch_status_retries_exhausted=str(r.get("batch_status_retries_exhausted") or "FAILED").strip().upper(),
+        skip_sheet_keywords=_keywords(r.get("skip_sheet_keywords")),
     )
 
     n = _section(raw, "notify")
