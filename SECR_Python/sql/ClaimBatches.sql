@@ -69,8 +69,10 @@ DELIMITER ;
 
 DROP PROCEDURE IF EXISTS ClaimPendingBatches;
 DELIMITER $$
--- Claim up to p_Limit pending batches (oldest BatchId first) and return them as a result set:
+-- Claim up to p_Limit pending SECR batches (oldest BatchId first) and return them as a result set:
 --     BatchId, PreviousCode
+-- Only batches whose report type is SECR are taken: batches of other report types in the same statuses
+-- belong to other systems and must never be set IN_PROGRESS by the SECR normalizer.
 -- Batches listed in p_ExcludeIds (comma list) are skipped, e.g. the ones this run already processed.
 CREATE PROCEDURE ClaimPendingBatches(
     IN p_Limit           INT,
@@ -102,7 +104,9 @@ BEGIN
         -- next candidate after the last one we looked at (keeps the loop moving forward)
         SELECT FB.BatchId, FB.BatchStatusId, B.Code INTO v_BatchId, v_StatusId, v_Code
         FROM FileUploadBatch FB
-        JOIN RefBatchStatus B ON B.BatchStatusId = FB.BatchStatusId
+        JOIN RefBatchStatus B  ON B.BatchStatusId = FB.BatchStatusId
+        JOIN Report R          ON R.Id = FB.ReportId
+        JOIN RefReportType RT  ON RT.ReportTypeId = R.ReportTypeId AND RT.Code = 'SECR'
         WHERE FIND_IN_SET(B.Code, p_ClaimableCodes) > 0
           AND FB.BatchId > v_LastId
           AND (p_ExcludeIds IS NULL OR p_ExcludeIds = '' OR FIND_IN_SET(FB.BatchId, p_ExcludeIds) = 0)

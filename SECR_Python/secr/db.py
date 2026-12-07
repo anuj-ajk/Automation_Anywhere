@@ -122,6 +122,16 @@ class EsgSession:
     def fetch_batch_files(self, batch_id: str) -> list[dict[str, Any]]:
         return self.query(_BATCH_FILES_SQL, (batch_id,))
 
+    def batch_report_type(self, batch_id: str) -> str | None:
+        """RefReportType.Code of the batch's report ('' when it has none), or None when the batch does not exist."""
+        rows = self.query(
+            "SELECT RT.Code AS Code FROM FileUploadBatch FB "
+            "LEFT JOIN Report R ON R.Id = FB.ReportId "
+            "LEFT JOIN RefReportType RT ON RT.ReportTypeId = R.ReportTypeId WHERE FB.BatchId = %s",
+            (batch_id,),
+        )
+        return str(rows[0].get("Code") or "") if rows else None
+
     def data_source_type(self, client_name: str) -> str:
         rows = self.query(
             "SELECT DataSourceType FROM BusinessPartner WHERE BusinessPartnerName = %s",
@@ -289,6 +299,25 @@ class EsgSession:
         else:
             self.execute("UPDATE FileUploadBatch SET BatchStatusId = %s WHERE BatchId = %s",
                          (rows[0]["BatchStatusId"], batch_id))
+
+    def undo_claim(self, batch_id: str, previous_code: str, in_progress_code: str,
+                   owner: str | None = None) -> int:
+        """Put a batch this process claimed but will not run back to ``previous_code``. Only while it is still
+        ``in_progress_code`` (and, with claim tracking, still claimed by ``owner``), so a status someone else
+        wrote meanwhile is never overwritten. Returns the number of rows changed (0 or 1)."""
+        rows = self.query("SELECT Code, BatchStatusId FROM RefBatchStatus WHERE Code IN (%s, %s)",
+                          (previous_code, in_progress_code))
+        by_code = {str(r["Code"]).upper(): r["BatchStatusId"] for r in rows}
+        if previous_code.upper() not in by_code or in_progress_code.upper() not in by_code:
+            raise ValueError(f"'{previous_code}' or '{in_progress_code}' does not exist in RefBatchStatus")
+        if owner:
+            return self.execute(
+                "UPDATE FileUploadBatch SET BatchStatusId = %s, ClaimedAt = NULL, ClaimedBy = NULL, "
+                "ClaimPreviousStatusId = NULL WHERE BatchId = %s AND BatchStatusId = %s AND ClaimedBy = %s",
+                (by_code[previous_code.upper()], batch_id, by_code[in_progress_code.upper()], owner))
+        return self.execute(
+            "UPDATE FileUploadBatch SET BatchStatusId = %s WHERE BatchId = %s AND BatchStatusId = %s",
+            (by_code[previous_code.upper()], batch_id, by_code[in_progress_code.upper()]))
 
     # ---------- claim tracking (sql/AddClaimColumns.sql) ----------
     def has_claim_columns(self) -> bool:

@@ -34,6 +34,9 @@ class FakeSession:
     def fetch_batch_files(self, batch_id):
         return [dict(r) for r in self.db.batches.get(batch_id, [])]
 
+    def batch_report_type(self, batch_id):
+        return self.db.report_types.get(batch_id, "SECR")
+
     def data_source_type(self, client):
         return "Energy Manager"  # with a space on purpose: must still be recognised
 
@@ -53,6 +56,15 @@ class FakeSession:
             self.db.batch_status[batch_id] = code
             self.db.batch_history.setdefault(batch_id, []).append(code)
             self.db.claim_calls.append((batch_id, code, claim))
+
+    def undo_claim(self, batch_id, previous, in_progress, owner=None):
+        with self.db.lock:
+            if self.db.batch_status.get(batch_id) != in_progress:
+                return 0
+            self.db.batch_status[batch_id] = previous
+            self.db.batch_history.setdefault(batch_id, []).append(previous)
+            self.db.undo_calls.append((batch_id, previous, owner))
+            return 1
 
     def heartbeat(self, batch_id, owner):
         with self.db.lock:
@@ -147,6 +159,8 @@ class FakeDb:
         self.sheet_results = {}
         self.progress = {}
         self.attempts = {}
+        self.report_types = {}
+        self.undo_calls = []
 
     @contextlib.contextmanager
     def try_session(self):
@@ -834,6 +848,87 @@ def test_failed_batch_clears_claim_when_put_back(tmp_path):
     processor.normalize = None
     processor.process("40")
     assert db.claim_calls[-1] == ("40", "PROCESSING", {"clear_claim": True})
+
+
+# ---------------------------------------------------------------- batches that must not loop
+def test_pending_pickup_takes_secr_batches_only():
+    from secr.config import load_config
+
+    root = Path(__file__).resolve().parents[1]
+    proc = (root / "sql" / "ClaimBatches.sql").read_text(encoding="utf-8")
+    pending = proc[proc.index("CREATE PROCEDURE ClaimPendingBatches"):proc.index("DROP PROCEDURE IF EXISTS ReleaseStaleClaims")]
+    assert "RT.Code = 'SECR'" in pending
+    query = load_config(root / "config.yaml").run.pending_batches_query
+    assert "RT.Code = 'SECR'" in query
+
+
+def test_non_secr_batch_gets_its_status_back_and_no_attempt(tmp_path):
+    db, processor = _build(tmp_path, {"50": []})
+    db.report_types["50"] = "ESOS"
+    db.batch_status["50"] = "IN_PROGRESS"
+    processor.note_claimed("50", "PROCESSING")
+    processor.max_retries = 0                                # would give up at once if it were counted
+    r = processor.process("50")
+    assert r.state == "NOT_SECR"
+    assert db.batch_history["50"] == ["PROCESSING"] and "50" not in db.attempts
+
+
+def test_secr_batch_without_files_is_failed_after_its_retries(tmp_path):
+    db, processor = _build(tmp_path, {"51": []})
+    processor.max_retries = 1                                # 2 runs allowed
+    for _ in range(2):
+        processor.note_claimed("51", "PROCESSING")
+        assert processor.process("51").state == "NO_FILES"
+    assert db.attempts["51"] == 2
+    assert db.batch_history["51"] == ["PROCESSING", "FAILED"]   # put back once, then not picked up again
+
+
+def test_claimed_batch_whose_lock_is_busy_gets_its_status_back(tmp_path):
+    db, processor = _build(tmp_path, {"40": [_row("40", 1)]})
+    processor.track_claims, processor.claim_owner = True, "host:1:abc"
+    db.named_locks.add("secr_batch_40")                     # another process is running the batch
+    db.batch_status["40"] = "IN_PROGRESS"
+    processor.note_claimed("40", "PARTIAL_FAILURE")
+    assert processor.process("40").state == "SKIPPED"
+    assert db.batch_status["40"] == "PARTIAL_FAILURE" and db.undo_calls == [("40", "PARTIAL_FAILURE", "host:1:abc")]
+
+    # A status someone else wrote meanwhile (the batch is no longer IN_PROGRESS) is left alone.
+    db.batch_status["40"] = "COMPLETE"
+    processor.note_claimed("40", "PROCESSING")
+    assert processor.process("40").state == "SKIPPED"
+    assert db.batch_status["40"] == "COMPLETE" and len(db.undo_calls) == 1
+
+
+def test_heartbeat_runs_even_when_no_spare_connection_is_free(tmp_path):
+    class SlowAI(FakeAI):
+        def get_csv_links(self, chat_id):
+            time.sleep(0.3)
+            return {"metrics": self.csv_url}
+
+    db, processor = _build(tmp_path, {"40": [_row("40", 1)]})
+
+    @contextlib.contextmanager
+    def no_spare():
+        yield None                                           # every connection of the process is busy
+    db.try_session = no_spare
+    processor.normalize.ai = SlowAI(str(_metrics_csv(tmp_path / "m.csv")))
+    processor.track_claims, processor.claim_owner, processor.heartbeat_seconds = True, "host:1:abc", 0.05
+    assert processor.process("40").state == "SUCCESS"
+    assert len(db.heartbeats) >= 2                           # sent on the batch's own lock connection
+
+
+def test_undo_claim_sql_only_touches_our_in_progress_claim():
+    from secr.db import EsgSession
+
+    class S(_SqlRecorder):
+        def query(self, sql, params=None):
+            return [{"Code": "IN_PROGRESS", "BatchStatusId": 4}, {"Code": "PARTIAL_FAILURE", "BatchStatusId": 6}]
+
+    s = S()
+    assert EsgSession.undo_claim(s, "52", "PARTIAL_FAILURE", "IN_PROGRESS", "host:1:abc") == 1
+    sql, params = s.sql[0]
+    assert sql.endswith("WHERE BatchId = %s AND BatchStatusId = %s AND ClaimedBy = %s")
+    assert params == (6, "52", 4, "host:1:abc")
 
 
 class _SqlRecorder:

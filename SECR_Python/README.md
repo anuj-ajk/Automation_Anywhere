@@ -87,9 +87,10 @@ Batch states in the summary / AA output:
 | `SUCCESS` | every file finished `COMPLETED` or `DATA_NOT_AVAILABLE` |
 | `COMPLETED_WITH_FILE_ERRORS` | batch ran to the end, at least one file failed (exit code 2) |
 | `FAILED` | the batch itself crashed (exit code 1); its files still in progress are set to failed |
-| `NO_FILES` | no valid SECR file rows for the batch (not an error; status put back if the batch was claimed) |
+| `NO_FILES` | SECR batch with no valid file rows (all deleted / not valid). Counted as an attempt: the status is put back until its retries are used up, then it is set to `batch_status_retries_exhausted` (`FAILED`) so it is not picked up on every run |
+| `NOT_SECR` | the batch's report type is not SECR: status put back, nothing counted or processed (it belongs to another system) |
 | `ALREADY_COMPLETED` | rerun and every file was already done; nothing loaded, batch set `COMPLETE` |
-| `SKIPPED` | another process holds the batch (DB lock) or it is `IN_PROGRESS` elsewhere |
+| `SKIPPED` | another process holds the batch (DB lock) or it is `IN_PROGRESS` elsewhere. A batch pending mode had just claimed gets its previous status back (only if it is still `IN_PROGRESS` and claimed by this process) |
 | `LOCKED` | its `FileUploadBatch` row is locked by another DB session (MySQL 1205, e.g. an uncommitted Workbench transaction): skipped completely, nothing read or loaded, status unchanged (exit code 2). `COMMIT`/`ROLLBACK` that session and run again |
 
 ## Calling it from Automation Anywhere
@@ -160,7 +161,10 @@ Start it with `pending: true` from AA, or `run --pending` on the command line.
    ```
    Only one session can change the row. A second system, or a second bot, gets 0 rows and moves on to the next
    batch. The status the batch had is kept and put back if the batch fails or has no files.
-3. **Stored procedures** (`sql/ClaimBatches.sql`, not installed automatically):
+   Only **SECR batches** are taken: `ClaimPendingBatches` and the shipped `pending_batches_query` join
+   `Report` / `RefReportType` and keep `RT.Code = 'SECR'`. Batches of other report types in the same statuses
+   belong to other systems; SECR never sets them `IN_PROGRESS`.
+3. **Stored procedures** (`sql/ClaimBatches.sql`, not installed automatically; re-run the file after it changes):
    * `ClaimPendingBatches(limit, codes, in_progress_code, exclude_ids, claimed_by)` claims up to `limit`
      batches and returns them as a result set (`BatchId`, `PreviousCode`). SECR calls it when
      `claim_procedure: ClaimPendingBatches` is set, so all claims happen in one database call.
@@ -208,7 +212,8 @@ for ever. Run `sql/AddClaimColumns.sql` once, then `sql/ClaimBatches.sql`, and t
 * **On claim:** `ClaimedAt = NOW()` and `ClaimedBy = <host>:<pid>:<run id>` are written, and
   `ClaimPreviousStatusId` keeps the status to go back to.
 * **While the batch runs:** a heartbeat refreshes `ClaimedAt` every `claim_heartbeat_seconds` (60). A long batch
-  (AI, `CalculateInvoiceData`) therefore never looks stale.
+  (AI, `CalculateInvoiceData`) therefore never looks stale. The heartbeat is sent on the connection the batch
+  already holds for its DB lock, so it is never skipped when every other connection of the process is busy.
 * **When the batch ends or is put back:** the three columns are emptied.
 * **Before claiming new batches,** pending mode releases stale ones. These are `IN_PROGRESS` batches whose
   `ClaimedAt` is older than `stale_claim_minutes` (30).
@@ -230,7 +235,8 @@ limit, a file that always fails would be retried on every run. `sql/AddAttemptCo
 `FileUploadBatch.AttemptCount`, which caps this:
 
 * Each run that starts processing a batch's files adds 1 to `AttemptCount`. The first run makes it 1. A batch
-  with no files to process (`NO_FILES`, `ALREADY_COMPLETED`, skipped or locked) is not counted.
+  with nothing left to process (`ALREADY_COMPLETED`, `NOT_SECR`, skipped or locked) is not counted. A SECR batch
+  with no valid files (`NO_FILES`) is counted, so it is not picked up forever.
 * `max_batch_retries: 3` allows 1 first run + 3 retries = 4 runs at most.
 * When the last allowed run still has failed files (or fails outright), the batch is set to
   `batch_status_retries_exhausted` (`FAILED`) instead of `PARTIAL_FAILURE`. That status is not in
@@ -404,7 +410,8 @@ All Odin calls and CSV downloads share one cap: odin.max_parallel_requests = 20
     1203 / 1226), the worker tries again every `connect_retry_seconds`, and at once when one of ours closes,
     until the database accepts it ("ESG DB refused a new connection …; waiting for the database to have room").
 
-  Extra bulk-insert connections and heartbeats never wait: they are skipped if either limit is reached. The
+  Extra bulk-insert connections never wait: they are skipped if either limit is reached. Heartbeats use the
+  batch's own lock connection. The
   DB's `max_connections` and current connection count are logged at start-up.
   Lower `max_parallel_files_per_batch` if the Odin API rate-limits you.
 
