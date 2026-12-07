@@ -1,0 +1,102 @@
+WITH secrcontracts AS (
+    SELECT
+        l.lookup_name      AS [Client],
+        s.id               AS [Site ID],
+        p.id               AS [MeterId],
+        s.code             AS [Site Code],
+        s.[name]           AS [Site Name],
+        s.address1         AS [Address 1],
+        s.address2         AS [Address 2],
+        s.town             AS [Town],
+        s.county           AS [County],
+        s.postcode         AS [Post Code],
+        s.country          AS [Country],
+        NULL               AS [Subsidiary Company],
+        p.[type]           AS [Utility],
+        NULL               AS [Utility Supplier / Landlord],
+        p.m1_code1         AS [MPAN/MPR],
+        p.m1_code3         AS [m1_code3],
+        c.supplier         AS [Supplier],
+        c.StartDate      AS [ContractStartDate],
+        c.EndDate        AS [ContractEndDate],
+        p.user_date_4      AS [HeldFrom],
+        p.closed_date      AS [HeldTo],
+        c.[Status]    AS [ContractStatus]
+    FROM MasterEM.[dbo].lookup l
+    JOIN MasterEM.[dbo].contacts s
+        ON s.group_1 = l.lookup_id
+       AND s.DBNAME  = l.DBName
+    JOIN MasterEM.[dbo].points p
+        ON p.contacts_id = s.id
+       AND p.DBName     = s.DBName
+    LEFT JOIN [Jupiter].[dbo].[combinedContractView] c
+        ON p.id     = c.MeterID
+       AND p.DBName = c.DBName
+    WHERE
+        l.lookup_group = '1'
+        AND l.lookup_name = @cust
+        AND p.[type] IN ('Electricity', 'Gas')
+        AND (p.closed_date > @sdate OR p.closed_date IS NULL)
+        AND c.EndDate   > @sdate
+        AND c.StartDate < @edate
+),
+secrmeters AS (
+    SELECT
+        l.lookup_name      AS [Client],
+        s.id               AS [SiteID],
+        p.id               AS [MeterId],
+        s.code             AS [SiteCode],
+        s.[name]           AS [SiteName],
+        s.address1         AS [Address1],
+        s.address2         AS [Address2],
+        s.town             AS [Town],
+        s.county           AS [County],
+        s.postcode         AS [PostCode],
+        s.country          AS [Country],
+        p.[type]           AS [Utility],
+        p.m1_code1         AS [M1_Code1],
+        p.m1_code3         AS [M1_Code3],
+        p.user_date_4      AS [HeldFrom],
+        p.closed_date      AS [HeldTo],
+        p.sug_internal_id  AS [SugarID]
+    FROM MasterEM.[dbo].lookup l
+    JOIN MasterEM.[dbo].vContacts s
+        ON s.group_1 = l.lookup_id
+       AND s.DBName  = l.DBName
+    JOIN MasterEM.[dbo].points p
+        ON p.contacts_id = s.id
+       AND p.DBName     = s.DBName
+    WHERE
+        l.lookup_group = '1'
+        AND l.lookup_name = @cust
+        AND p.[type] IN ('Electricity', 'Gas')
+        AND (p.closed_date > @sdate OR p.closed_date IS NULL)
+)
+
+SELECT
+    sm.[Client],
+    sm.[SiteID]                       AS [Site ID],
+    sm.[MeterId]                      AS [Meter Id],
+    sm.[SugarID]                      AS [Sugar ID],
+    sm.[SiteCode]                     AS [Site Code],
+    sm.[SiteName]                     AS [Site Name],
+    sm.[Address1]                     AS [Address 1],
+    sm.[Address2]                     AS [Address 2],
+    sm.[Town]                         AS [Town],
+    sm.[County]                       AS [County],
+    sm.[PostCode]                     AS [Post Code],
+    sm.[Country]                      AS [Country],
+    NULL                              AS [Subsidiary Company],
+    sm.[Utility],
+    NULL                              AS [Utility Supplier / Landlord],
+    sm.[M1_Code1]                     AS [MPAN/MPR],
+    sm.[M1_Code3]                     AS [M1_Code3],
+    sc.[Supplier]                     AS [Current Supplier],
+    sc.[ContractStartDate]            AS [Contract Start Date],
+    sc.[ContractEndDate]              AS [Contract End Date],
+    sm.[HeldFrom]                     AS [Held From],
+    sm.[HeldTo]                       AS [Held To],
+    sc.[ContractStatus]               AS [Contract Status]
+FROM secrcontracts sc
+FULL OUTER JOIN secrmeters sm
+    ON sm.[MeterId] = sc.[MeterId];

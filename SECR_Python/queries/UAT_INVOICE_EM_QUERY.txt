@@ -1,0 +1,35 @@
+SELECT          c.Name
+                ,c.Address1
+                ,c.Address2
+                ,c.Town
+                ,c.PostCode
+                ,p.Type AS [Utility]
+                ,p.Units
+                ,i.AccountRef AS [Reference Number]
+                ,i.SupplierName AS [Supplier]
+                ,p.M1_Code1 AS [M1 MPAN / MPR / Water SPID]
+                ,p.M1_Code3 AS [Top Line]
+                ,i.Estimate AS [Estimated Invoice]
+                ,i.Units
+                ,i.Gross AS [Cost]
+                ,i.VAT
+                ,i.Climate_Change_Levy AS [CCL]
+                ,i.ToDate AS [Date]
+                ,i.FromDate as [From Date]
+                ,i.TaxPoint AS [Invoice Tax Date]
+		,i.InvType
+FROM            MasterEM.dbo.Lookup l
+INNER JOIN      MasterEM.dbo.Contacts c
+ON              c.Group_1 = l.Lookup_Id
+AND             c.DBName = l.DBName
+INNER JOIN      MasterEM.dbo.Points p
+ON              p.Contacts_Id = c.Id
+AND             p.DBName = c.DBName
+INNER JOIN      MasterEM.dbo.Invoice i
+ON              i.MeterID = p.Id
+AND             i.DBName = p.DBName
+WHERE           l.Lookup_Name = @cust
+AND             i.ToDate >= @start
+AND             i.FromDate <= @end
+AND             p.Type in ('Electricity','Gas')
+ORDER BY        c.Name ASC, p.M1_Code1 ASC, i.ToDate DESC, i.TaxPoint ASC, i.Units ASC
