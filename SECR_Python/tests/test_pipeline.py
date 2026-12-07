@@ -1496,7 +1496,7 @@ def test_progress_between():
     assert between(30, 70, 1, 1000) == 30 and between(75, 99, 0, 0) == 99
 
 
-# ---------------------------------------------------------------- one log file per day
+# ---------------------------------------------------------------- one log file per 6 hours
 def _close_secr_handlers():
     import logging
 
@@ -1506,7 +1506,7 @@ def _close_secr_handlers():
         h.close()
 
 
-def test_runs_of_one_day_share_one_log_file(tmp_path):
+def test_runs_of_one_window_share_one_log_file(tmp_path):
     from datetime import datetime
 
     from secr.logging_setup import setup_logging
@@ -1519,7 +1519,8 @@ def test_runs_of_one_day_share_one_log_file(tmp_path):
         log2.info("second run line")
     finally:
         _close_secr_handlers()
-    assert file1 == file2 == str(logs / f"SECR_{datetime.now():%Y%m%d}.log")
+    now = datetime.now()
+    assert file1 == file2 == str(logs / f"SECR_{now:%Y%m%d}_{now.hour - now.hour % 6:02d}.log")
     text = Path(file1).read_text(encoding="utf-8")
     assert f"[run {run1}]" in text and f"[run {run2}]" in text and run1 != run2
     assert text.index("first run line") < text.index("second run line")    # appended, nothing overwritten
@@ -1527,21 +1528,34 @@ def test_runs_of_one_day_share_one_log_file(tmp_path):
     assert [p.name for p in logs.glob("*.log")] == [Path(file1).name]
 
 
-def test_daily_log_rolls_over_at_midnight_and_per_run_mode_still_works(tmp_path):
+def test_log_rolls_over_every_6_hours_and_per_run_mode_still_works(tmp_path):
     import logging
     from datetime import datetime
 
-    from secr.logging_setup import DailyFileHandler, setup_logging
+    import pytest
 
-    handler = DailyFileHandler(tmp_path)
+    from secr.logging_setup import PeriodFileHandler, setup_logging
+
+    handler = PeriodFileHandler(tmp_path)
     handler.setFormatter(logging.Formatter("%(message)s"))
-    for stamp, msg in ((datetime(2026, 12, 4, 23, 59, 59), "before"), (datetime(2026, 12, 5, 0, 0, 1), "after")):
+    stamps = (
+        (datetime(2026, 12, 4, 5, 59, 59), "a"), (datetime(2026, 12, 4, 6, 0, 0), "b"),
+        (datetime(2026, 12, 4, 11, 30, 0), "c"), (datetime(2026, 12, 4, 17, 0, 0), "d"),
+        (datetime(2026, 12, 4, 23, 59, 59), "e"), (datetime(2026, 12, 5, 0, 0, 1), "f"),
+    )
+    for stamp, msg in stamps:
         rec = logging.LogRecord("secr", logging.INFO, __file__, 1, msg, None, None)
         rec.created = stamp.timestamp()
         handler.handle(rec)
     handler.close()
-    assert (tmp_path / "SECR_20261204.log").read_text(encoding="utf-8").strip() == "before"
-    assert (tmp_path / "SECR_20261205.log").read_text(encoding="utf-8").strip() == "after"
+    read = lambda name: (tmp_path / name).read_text(encoding="utf-8").split()  # noqa: E731
+    assert read("SECR_20261204_00.log") == ["a"]
+    assert read("SECR_20261204_06.log") == ["b", "c"]
+    assert read("SECR_20261204_12.log") == ["d"]
+    assert read("SECR_20261204_18.log") == ["e"]
+    assert read("SECR_20261205_00.log") == ["f"]
+    with pytest.raises(ValueError):
+        PeriodFileHandler(tmp_path, hours=5)
 
     try:
         _, run_id, file = setup_logging(tmp_path / "per_run", daily=False)
@@ -1555,8 +1569,8 @@ def test_several_processes_append_to_the_same_daily_log(tmp_path):
 
     script = (
         "import logging, sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]);"
-        "from secr.logging_setup import DailyFileHandler;"
-        "h = DailyFileHandler(Path(sys.argv[2])); h.setFormatter(logging.Formatter('%(message)s'));"
+        "from secr.logging_setup import PeriodFileHandler;"
+        "h = PeriodFileHandler(Path(sys.argv[2])); h.setFormatter(logging.Formatter('%(message)s'));"
         "log = logging.getLogger('p'); log.addHandler(h); log.setLevel(logging.INFO);"
         "[log.info('proc %s line %04d ' + 'x' * 200, sys.argv[3], i) for i in range(300)]; h.close()"
     )

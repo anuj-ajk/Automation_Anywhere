@@ -319,12 +319,13 @@ Batch progress = the average over its files (query in the SQL file).
 
 ## Logging
 
-All runs of one day write to **one log file per day**, `run.log_dir\SECR_<yyyymmdd>.log`. Its path is in the AA
+All runs write to **one log file per 6 hours**, `run.log_dir\SECR_<yyyymmdd>_<HH>.log` with `HH` = `00`, `06`,
+`12` or `18` (the start of the window; `run.log_file_hours` changes the length). Its path is in the AA
 output as `log_file`, and the same lines go to the console.
 
-* Each run appends to the day's file and starts with `========== Run <id> started (pid N) ==========`. To read
+* Each run appends to the current window's file and starts with `========== Run <id> started (pid N) ==========`. To read
   one run only, search for `[run <id>]`.
-* A run that goes past midnight carries on in the next day's file.
+* A run that crosses a window boundary (e.g. 12:00) carries on in the next window's file.
 * Several bots or processes can write to the same file at once. Each line is written under a lock on
   `SECR.log.lock` in the log folder, so lines from different processes are never lost or overwritten.
 * `run.daily_log_file: false` restores one new file per run (`SECR_<yyyymmdd>_<hhmmss>_<run id>.log`).
@@ -414,7 +415,8 @@ All Odin calls and CSV downloads share one cap: odin.max_parallel_requests = 20
 | `run` | `max_parallel_batches` / `max_parallel_files_per_batch` | 10 / 4 | batches at once / files of one batch at once |
 | `run` | `max_db_connections` | 20 | max connections this process opens (min `max_parallel_batches + 1`; past it workers wait) |
 | `run` | `work_dir`, `log_dir` | `work`, `logs` | local temp folder (deleted per batch) and log folder; `%VARS%` expanded, relative = from the config file's folder |
-| `run` | `daily_log_file` | true | one log file per day (`SECR_<yyyymmdd>.log`) shared by all runs; false = one file per run |
+| `run` | `daily_log_file` | true | shared log files (`SECR_<yyyymmdd>_<HH>.log`) for all runs; false = one file per run |
+| `run` | `log_file_hours` | 6 | hours per shared log file; must divide 24 (6 = files starting 00, 06, 12, 18) |
 | `run` | `keep_work_files` | false | keep downloaded / split / CSV files for debugging |
 | `run` | `created_by` | OS user | passed to `LoadHHData` / `CalculateInvoiceData` |
 | `run` | `serialize_staging_loads`, `staging_lock_timeout_seconds` | true, 900 | one load per staging table at a time (MySQL `GET_LOCK`) |

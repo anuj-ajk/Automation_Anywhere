@@ -1,5 +1,6 @@
-"""Logging: console + one log file per day (SECR_<yyyymmdd>.log, shared by every run of that day), with the
-run / batch / file context on every line (run.daily_log_file: false = one file per run, as before).
+"""Logging: console + one log file per 6 hours (SECR_<yyyymmdd>_<HH>.log, HH = 00/06/12/18, shared by every run
+in that window; run.log_file_hours changes the length), with the run / batch / file context on every line
+(run.daily_log_file: false = one file per run, as before).
 
 Every line looks like::
 
@@ -104,41 +105,54 @@ def _interprocess_lock(fh) -> Iterator[None]:
                 fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
 
 
-class DailyFileHandler(logging.Handler):
-    """Appends every line to ``<log_dir>/SECR_<yyyymmdd>.log``: one file per day, shared by all runs.
+DEFAULT_LOG_FILE_HOURS = 6
 
-    * The date of each line picks the file, so a run that goes past midnight carries on in the next day's file.
+
+class PeriodFileHandler(logging.Handler):
+    """Appends every line to ``<log_dir>/SECR_<yyyymmdd>_<HH>.log``: one file per ``hours``-hour window
+    (default 6: HH = 00, 06, 12, 18), shared by all runs.
+
+    * The time of each line picks the file, so a run that crosses a window boundary (e.g. 12:00) carries on in
+      the next window's file.
     * Several processes (e.g. two bots, or AA and the command line) can write to the same file: each line is
       written while holding a lock on ``SECR.log.lock`` in the same folder, at the current end of the file,
       so lines of different processes never overwrite each other.
     * Lines of different runs are told apart by ``[run <id>]``.
     """
 
-    def __init__(self, log_dir: Path, prefix: str = LOG_PREFIX, encoding: str = "utf-8"):
+    def __init__(self, log_dir: Path, prefix: str = LOG_PREFIX, encoding: str = "utf-8",
+                 hours: int = DEFAULT_LOG_FILE_HOURS):
         super().__init__()
+        if not 1 <= hours <= 24 or 24 % hours:
+            raise ValueError(f"log file hours must divide 24 (1, 2, 3, 4, 6, 8, 12 or 24), got {hours}")
         self.log_dir = Path(log_dir)
         self.prefix = prefix
         self.encoding = encoding
-        self._day = None
+        self.hours = hours
+        self._window = None
         self._stream = None
         self._lock_file = None
 
+    def _window_of(self, when: datetime) -> datetime:
+        """Start of the window ``when`` falls in, e.g. 13:45 -> 12:00 for 6-hour windows."""
+        return when.replace(hour=when.hour - when.hour % self.hours, minute=0, second=0, microsecond=0)
+
     def path_for(self, when: datetime) -> Path:
-        return self.log_dir / f"{self.prefix}_{when:%Y%m%d}.log"
+        return self.log_dir / f"{self.prefix}_{self._window_of(when):%Y%m%d_%H}.log"
 
     def emit(self, record: logging.LogRecord) -> None:
         try:
             data = (self.format(record) + "\n").replace("\n", os.linesep).encode(self.encoding, "replace")
-            when = datetime.fromtimestamp(record.created)
+            window = self._window_of(datetime.fromtimestamp(record.created))
             if self._lock_file is None:
                 self.log_dir.mkdir(parents=True, exist_ok=True)
                 self._lock_file = open(self.log_dir / f"{self.prefix}.log.lock", "a+b")  # noqa: SIM115
             with _interprocess_lock(self._lock_file):
-                if when.date() != self._day or self._stream is None:
+                if window != self._window or self._stream is None:
                     if self._stream is not None:
                         self._stream.close()
-                    self._stream = open(self.path_for(when), "ab")  # noqa: SIM115
-                    self._day = when.date()
+                    self._stream = open(self.path_for(window), "ab")  # noqa: SIM115
+                    self._window = window
                 self._stream.seek(0, os.SEEK_END)
                 self._stream.write(data)
                 self._stream.flush()
@@ -158,24 +172,26 @@ class DailyFileHandler(logging.Handler):
                     with contextlib.suppress(Exception):
                         fh.close()
             self._stream = self._lock_file = None
-            self._day = None
+            self._window = None
         finally:
             self.release()
             super().close()
 
 
 def setup_logging(log_dir: Path, level: int = logging.INFO,
-                  daily: bool = True) -> tuple[logging.Logger, str, str]:
+                  daily: bool = True,
+                  hours: int = DEFAULT_LOG_FILE_HOURS) -> tuple[logging.Logger, str, str]:
     """Configure the 'secr' logger. Returns the logger, the run's correlation id and the log file path.
 
-    ``daily=True`` (run.daily_log_file): every run of the day appends to ``SECR_<yyyymmdd>.log``.
+    ``daily=True`` (run.daily_log_file): every run appends to the shared file of the current ``hours``-hour
+    window (run.log_file_hours, default 6), ``SECR_<yyyymmdd>_<HH>.log``.
     ``daily=False``: one new file per run, ``SECR_<yyyymmdd>_<hhmmss>_<run id>.log`` (the old behaviour).
     Safe to call again in the same Python process (AA keeps the session open): old handlers are closed.
     """
     correlation_id = uuid.uuid4().hex[:12]
     log_dir.mkdir(parents=True, exist_ok=True)
     if daily:
-        file_handler: logging.Handler = DailyFileHandler(log_dir)
+        file_handler: logging.Handler = PeriodFileHandler(log_dir, hours=hours)
         log_file = file_handler.path_for(datetime.now())
     else:
         log_file = log_dir / f"{LOG_PREFIX}_{datetime.now():%Y%m%d_%H%M%S}_{correlation_id}.log"
@@ -204,7 +220,7 @@ def setup_logging(log_dir: Path, level: int = logging.INFO,
     if daily:
         logger.info("========== Run %s started (pid %d) ==========", correlation_id, os.getpid())
     logger.info("Log file: %s (level %s%s)", log_file, logging.getLevelName(level),
-                f"; one file per day, this run's lines carry [run {correlation_id}]" if daily else "")
+                f"; one file per {hours}h, this run's lines carry [run {correlation_id}]" if daily else "")
     return logger, correlation_id, str(log_file)
 
 

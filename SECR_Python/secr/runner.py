@@ -57,7 +57,7 @@ def apply_overrides(cfg: AppConfig, max_batches: int | None = None, max_files: i
 def build(cfg: AppConfig, debug: bool = False) -> tuple[BatchProcessor, EsgDb, Notifier, str]:
     """Set up logging and all services. Returns (processor, db, notifier, log_file)."""
     _, _, log_file = setup_logging(cfg.run.log_dir, logging.DEBUG if debug else logging.INFO,
-                                daily=cfg.run.daily_log_file)
+                                daily=cfg.run.daily_log_file, hours=cfg.run.log_file_hours)
     log = get_logger(__name__)
     _log_settings(cfg, log)
     notifier = Notifier(cfg.notify, log)

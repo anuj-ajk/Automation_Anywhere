@@ -8,7 +8,8 @@ run:
                                     # must be >= max_parallel_batches + 1. Past it, workers wait for a free one.
   work_dir: "%TEMP%\\SECR_work"     # local per-batch temp folders (deleted after each batch); keep it short and local
   log_dir: ./logs
-  daily_log_file: true              # one log file per day (SECR_<yyyymmdd>.log) for all runs; false = one file per run
+  daily_log_file: true              # shared log files (SECR_<yyyymmdd>_<HH>.log) for all runs; false = one file per run
+  log_file_hours: 6                 # new shared log file every N hours (must divide 24): 00, 06, 12, 18
   keep_work_files: false            # true = keep downloaded/split/CSV files for debugging
   created_by: ""                    # passed to LoadHHData / CalculateInvoiceData; default = OS user
   serialize_staging_loads: true     # one load per staging table at a time (MySQL GET_LOCK)
