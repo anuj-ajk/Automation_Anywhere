@@ -766,6 +766,23 @@ def test_report_level_procs_run_after_staging_lock(tmp_path):
     ]
 
 
+def test_portfolio_load_recalculates_invoices(tmp_path):
+    from secr.loader import DAISY_SPECS, NORMALIZED_SPECS
+
+    for spec, expected in ((DAISY_SPECS["portfolio"], ["LoadPortfolioData", "CalculateInvoiceData"]),
+                           (NORMALIZED_SPECS["portfolio"], ["LoadPortfolioData", "UpdatePortfolioDerivedFields",
+                                                            "CalculateInvoiceData"])):
+        cols = [c for c, _ in spec.columns if c != "FileId"]
+        raw = tmp_path / f"p_{len(expected)}.csv"
+        raw.write_text(",".join(cols) + "\n" + ",".join("x" for _ in cols) + "\n", encoding="utf-8")
+        events = []
+        StagingLoader("tester", True, 5, 1000, get_logger()).load(RecSession(events), spec, raw, tmp_path, "48", "2")
+        assert [e[1] for e in events if e[0] == "proc"] == expected
+        # the recalculation runs after the staging lock, under the per-report lock
+        assert ("lock", "secr_report_2_CalculateInvoiceData") in events
+        assert events.index(("unlock", "secr_load_Staging_Portfolio")) < events.index(("proc", "CalculateInvoiceData"))
+
+
 def test_na_links_are_not_downloaded_or_counted(tmp_path):
     from secr.ai_client import is_real_link, parse_agent_response
     from secr.models import BatchContext

@@ -385,6 +385,9 @@ All Odin calls and CSV downloads share one cap: odin.max_parallel_requests = 20
     table. They run after the staging lock is released, under a lock per report and procedure
     (`secr_report_<id>_<proc>`).
   * So another batch can load `Staging_Invoices` while `CalculateInvoiceData` (about 2 minutes) runs.
+  * Every portfolio load (AI-normalized or Daisy) also re-runs `CalculateInvoiceData` for the report, after
+    `LoadPortfolioData` (and `UpdatePortfolioDerivedFields`), so invoices already loaded are recalculated
+    against the new portfolio.
   * One procedure call itself cannot be split; it runs as fast as MySQL runs it.
 * **API cap:** `odin.max_parallel_requests` limits the Odin calls and CSV downloads in flight across **all**
   files and batches. Lower it if Odin returns HTTP 429 (rate limit).

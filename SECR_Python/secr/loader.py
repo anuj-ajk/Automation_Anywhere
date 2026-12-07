@@ -69,7 +69,8 @@ NORMALIZED_SPECS: dict[str, LoadSpec] = {
            ("Supplier_Contract_Start_Date", "Contract_Start_Date_Current_Supplier"),
            ("Supplier_Contract_End_Date", "Contract_End_Date_Current_Supplier"),
            "Date_Supply_Held_From", "Date_Supply_Held_To", *ERROR_COLS),
-        (_LOAD("LoadPortfolioData"), ProcCall("UpdatePortfolioDerivedFields", ("report_id",))),
+        # Every portfolio load re-runs the invoice calculation for the report.
+        (_LOAD("LoadPortfolioData"), ProcCall("UpdatePortfolioDerivedFields", ("report_id",)), _CALC_INVOICE),
     ),
     "landlord": LoadSpec(
         "landlord", "Staging_Landlord",
@@ -142,7 +143,7 @@ DAISY_SPECS: dict[str, LoadSpec] = {
            ("Contract End Date", "Contract_End_Date_Current_Supplier"),
            ("Held From", "Date_Supply_Held_From"), ("Held To", "Date_Supply_Held_To"),
            ("Contract Status", "Contract_Status"), "FileId"),
-        (_LOAD("LoadPortfolioData"),),
+        (_LOAD("LoadPortfolioData"), _CALC_INVOICE),  # re-run the invoice calculation on a portfolio load
     ),
     "invoices": LoadSpec(
         "invoices", "Staging_Invoices",
