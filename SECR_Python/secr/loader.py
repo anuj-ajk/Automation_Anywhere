@@ -59,6 +59,7 @@ _LOAD = lambda name: ProcCall(name, ("file_id", "report_id"))  # noqa: E731
 _CALC_INVOICE = ProcCall("CalculateInvoiceData", ("report_id", "created_by"), n_out=2, has_status=True)
 
 # ---------- AI-normalized CSVs (keys = Odin category keys) ----------
+# CSV columns follow the "ESG Normalisation Agent" output schemas; table columns follow the Staging_* DDL.
 NORMALIZED_SPECS: dict[str, LoadSpec] = {
     "portfolio": LoadSpec(
         "portfolio", "Staging_Portfolio",
@@ -76,8 +77,7 @@ NORMALIZED_SPECS: dict[str, LoadSpec] = {
         "landlord", "Staging_Landlord",
         _m("Supply_ID", "Site_name", "MPAN_MPRN_Meter_name", "Fuel_Type", "Metered_supply_service_charge",
            "Date_From", "Date_To", "kWh", "Cost_inc_VAT", "Cost_exc_VAT", "Cost_Unit", "Floor_area",
-           "Floor_area_Unit", "Reason_for_Confidence", "Error_Code", "Error_Field", "Error_Value",
-           "Error_Message", "FileId"),
+           "Floor_area_Unit", *ERROR_COLS),
         (_LOAD("LoadLandlordData"),),
     ),
     "transport": LoadSpec(
@@ -87,25 +87,26 @@ NORMALIZED_SPECS: dict[str, LoadSpec] = {
            "Measurement_Unit_Type_2", "Units_2", "Measurement_Unit_2",
            "Measurement_Unit_Type_3", "Units_3", "Measurement_Unit_3",
            "Measurement_Unit_Type_4", "Units_4", "Measurement_Unit_4",
-           "Vehicle_Class", "Date_From", "Date_To", "Non_UK_Data", "Subsidiary_Data", "Job_Type",
+           "Vehicle_Class", "Date_From", "Date_To", "Non_UK_Data", "Subsidiary_Company", "Job_Type",
            "Vehicle_Registration", *ERROR_COLS),
         (_LOAD("LoadTransportData"),),
     ),
     "other_fuels": LoadSpec(
         "other_fuels", "Staging_Other_Fuels",
         _m("Site_Name_or_Reference", "Emission_Source", "Fuel", "Measurement_Unit_Type", "Date_From",
-           "Date_To", "Units", "Measurement_Unit", "Non_UK_Data", "Subsidiary_Data", "Job_Type", *ERROR_COLS),
+           "Date_To", "Units", "Measurement_Unit", "Non_UK_Data", "Subsidiary_Company", "Job_Type", *ERROR_COLS),
         (_LOAD("LoadOtherFuelData"),),
     ),
     "metrics": LoadSpec(
         "metrics", "Staging_Metrics",
-        _m("Company_Level_Metric_Type", "Units", "Date_From", "Date_To", "Measurement_Unit", *ERROR_COLS),
+        _m("Company_Level_Metric_Type", "Units", "Date_From", "Date_To", "Measurement_Unit", "Subsidiary_Company",
+           *ERROR_COLS),
         (_LOAD("LoadMetricInputData"),),
     ),
     "energy_efficiency_narrative": LoadSpec(
         "energy_efficiency_narrative", "Staging_Energy_Efficiency_Narrative",
         _m("Reporting_Year", "Project_Title", "Brief_Description", "Impact_on_Business_Operations",
-           "Initiative_Type", *ERROR_COLS),
+           "Initiative_Type", "Subsidiary_Company", *ERROR_COLS),
         (_LOAD("LoadEnergyEfficiencyNarrativeData"),),
     ),
     "invoice": LoadSpec(
