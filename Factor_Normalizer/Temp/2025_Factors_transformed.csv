@@ -1,0 +1,982 @@
+Scope,Category Group,Category Name,Sub-Category,Units,Unique Reference,Conversion to tCO2e,Conversion to kWh
+Scope 2,Electricity,Electricity: UK,,kWh,S2_E_EUK_0_KWH,0.000177,1
+Scope 3,Electricity,Electricity: UK,,kWh,S3_E_EUK_0_KWH,0.000177,1
+Scope 1,Other_(LPG),Butane,Tonnes,tonnes,S1_OLPG_B_T_T,3.03338067,13639
+Scope 1,Other_(LPG),Butane,Volume,litres,S1_OLPG_B_V_LTR,0.00174533,7.847
+Scope 1,Other_(LPG),Butane,Energy - Net CV,kWh (Net CV),S1_OLPG_B_0_KWHNCV,0.00024107,1.084
+Scope 1,Other_(LPG),Butane,Energy - Gross CV,kWh,S1_OLPG_B_EGCV_KWH,0.00022241,1
+Scope 1,Other_(CNG),CNG,Tonnes,tonnes,S1_OCNG_CNG_T_T,2.57546441,14077
+Scope 1,Other_(CNG),CNG,Volume,litres,S1_OCNG_CNG_V_LTR,0.0004507,2.464
+Scope 1,Other_(CNG),CNG,Energy - Net CV,kWh (Net CV),S1_OCNG_CNG_0_KWHNCV,0.0002027,1.108
+Scope 1,Other_(CNG),CNG,Energy - Gross CV,kWh,S1_OCNG_CNG_EGCV_KWH,0.00018296,1
+Scope 1,Other_(LNG),LNG,Tonnes,tonnes,S1_OLNG_LNG_T_T,2.60330441,14077
+Scope 1,Other_(LNG),LNG,Volume,litres,S1_OLNG_LNG_V_LTR,0.00117797,6.37
+Scope 1,Other_(LNG),LNG,Energy - Net CV,kWh (Net CV),S1_OLNG_LNG_0_KWHNCV,0.00020489,1.108
+Scope 1,Other_(LNG),LNG,Energy - Gross CV,kWh,S1_OLNG_LNG_EGCV_KWH,0.00018494,1
+Scope 1,Other_(LPG),LPG,Tonnes,tonnes,S1_OLPG_LPG_T_T,2.93936095,13704
+Scope 1,Other_(LPG),LPG,Volume,litres,S1_OLPG_LPG_V_LTR,0.00155713,7.259
+Scope 1,Other_(LPG),LPG,Energy - Net CV,kWh (Net CV),S1_OLPG_LPG_0_KWHNCV,0.00023032,1.074
+Scope 1,Other_(LPG),LPG,Energy - Gross CV,kWh,S1_OLPG_LPG_EGCV_KWH,0.0002145,1
+Scope 1,Natural_Gas,Natural gas,Tonnes,tonnes,S1_G_NG_T_T,2.57546441,14077
+Scope 1,Natural_Gas,Natural gas,Volume,cubic metres,S1_G_NG_V_M3,0.00206672,11.296
+Scope 1,Natural_Gas,Natural gas,Energy - Net CV,kWh (Net CV),S1_G_NG_0_KWHNCV,0.0002027,1.108
+Scope 1,Natural_Gas,Natural gas,Energy - Gross CV,kWh,S1_G_NG_EGCV_KWH,0.00018296,1
+Scope 1,Natural_Gas,Natural gas (100% mineral blend),Tonnes,tonnes,S1_G_NGMB_T_T,2.60330441,14077
+Scope 1,Natural_Gas,Natural gas (100% mineral blend),Volume,cubic metres,S1_G_NGMB_V_M3,0.00208906,11.296
+Scope 1,Natural_Gas,Natural gas (100% mineral blend),Energy - Net CV,kWh (Net CV),S1_G_NGMB_0_KWHNCV,0.00020489,1.108
+Scope 1,Natural_Gas,Natural gas (100% mineral blend),Energy - Gross CV,kWh,S1_G_NGMB_EGCV_KWH,0.00018494,1
+Scope 1,Other_(Other Petroleum Gases),Other petroleum gas,Tonnes,tonnes,S1_OOPG_OPG_T_T,2.57824647,14071
+Scope 1,Other_(Other Petroleum Gases),Other petroleum gas,Volume,litres,S1_OOPG_OPG_V_LTR,0.00094442,5.154
+Scope 1,Other_(Other Petroleum Gases),Other petroleum gas,Energy - Net CV,kWh (Net CV),S1_OOPG_OPG_0_KWHNCV,0.00019917,1.087
+Scope 1,Other_(Other Petroleum Gases),Other petroleum gas,Energy - Gross CV,kWh,S1_OOPG_OPG_EGCV_KWH,0.00018323,1
+Scope 1,Other_(LPG),Propane,Tonnes,tonnes,S1_OLPG_P_T_T,2.99763233,14000
+Scope 1,Other_(LPG),Propane,Volume,litres,S1_OLPG_P_V_LTR,0.00154358,7.209
+Scope 1,Other_(LPG),Propane,Energy - Net CV,kWh (Net CV),S1_OLPG_P_0_KWHNCV,0.00023258,1.086
+Scope 1,Other_(LPG),Propane,Energy - Gross CV,kWh,S1_OLPG_P_EGCV_KWH,0.0002141,1
+Scope 1,Other_Fuel,Burning oil,Tonnes,tonnes,S1_OF_BO_T_T,3.16504181,12826
+Scope 1,Other_Fuel,Burning oil,Volume,litres,S1_OF_BO_V_LTR,0.00254016,10.294
+Scope 1,Other_Fuel,Burning oil,Energy - Net CV,kWh (Net CV),S1_OF_BO_0_KWHNCV,0.00025975,1.053
+Scope 1,Other_Fuel,Burning oil,Energy - Gross CV,kWh,S1_OF_BO_EGCV_KWH,0.00024677,1
+Scope 1,Other_Fuel,Fuel oil,Tonnes,tonnes,S1_OF_FO_T_T,3.22889019,12042
+Scope 1,Other_Fuel,Fuel oil,Volume,litres,S1_OF_FO_V_LTR,0.00317492,11.841
+Scope 1,Other_Fuel,Fuel oil,Energy - Net CV,kWh (Net CV),S1_OF_FO_0_KWHNCV,0.00028523,1.064
+Scope 1,Other_Fuel,Fuel oil,Energy - Gross CV,kWh,S1_OF_FO_EGCV_KWH,0.00026813,1
+Scope 1,Other_Fuel,Gas oil,Tonnes,tonnes,S1_OF_GO_T_T,3.22657859,12579
+Scope 1,Other_Fuel,Gas oil,Volume,litres,S1_OF_GO_V_LTR,0.00275541,10.742
+Scope 1,Other_Fuel,Gas oil,Energy - Net CV,kWh (Net CV),S1_OF_GO_0_KWHNCV,0.00027288,1.064
+Scope 1,Other_Fuel,Gas oil,Energy - Gross CV,kWh,S1_OF_GO_EGCV_KWH,0.0002565,1
+Scope 1,Other_Fuel,Lubricants,Tonnes,tonnes,S1_OF_L_T_T,3.18099992,12042
+Scope 1,Other_Fuel,Lubricants,Volume,litres,S1_OF_L_V_LTR,0.00274934,10.408
+Scope 1,Other_Fuel,Lubricants,Energy - Net CV,kWh (Net CV),S1_OF_L_0_KWHNCV,0.000281,1.064
+Scope 1,Other_Fuel,Lubricants,Energy - Gross CV,kWh,S1_OF_L_EGCV_KWH,0.00026414,1
+Scope 1,Other_Fuel,Naphtha,Tonnes,tonnes,S1_OF_N_T_T,3.1423789,13289
+Scope 1,Other_Fuel,Naphtha,Volume,litres,S1_OF_N_V_LTR,0.00211894,8.961
+Scope 1,Other_Fuel,Naphtha,Energy - Net CV,kWh (Net CV),S1_OF_N_0_KWHNCV,0.00024891,1.053
+Scope 1,Other_Fuel,Naphtha,Energy - Gross CV,kWh,S1_OF_N_EGCV_KWH,0.00023647,1
+Scope 1,Other_Fuel,Processed fuel oils - residual oil,Tonnes,tonnes,S1_OF_PF02_T_T,3.22889019,
+Scope 1,Other_Fuel,Processed fuel oils - residual oil,Volume,litres,S1_OF_PF02_V_LTR,0.00317492,
+Scope 1,Other_Fuel,Processed fuel oils - residual oil,Energy - Net CV,kWh (Net CV),S1_OF_PF02_0_KWHNCV,0.00028523,
+Scope 1,Other_Fuel,Processed fuel oils - residual oil,Energy - Gross CV,kWh,S1_OF_PF02_EGCV_KWH,0.00026813,1
+Scope 1,Other_Fuel,Processed fuel oils - distillate oil,Tonnes,tonnes,S1_OF_PF01_T_T,3.22657859,
+Scope 1,Other_Fuel,Processed fuel oils - distillate oil,Volume,litres,S1_OF_PF01_V_LTR,0.00275541,
+Scope 1,Other_Fuel,Processed fuel oils - distillate oil,Energy - Net CV,kWh (Net CV),S1_OF_PF01_0_KWHNCV,0.00027288,
+Scope 1,Other_Fuel,Processed fuel oils - distillate oil,Energy - Gross CV,kWh,S1_OF_PF01_EGCV_KWH,0.0002565,1
+Scope 1,Other_Fuel,Refinery miscellaneous,Tonnes,tonnes,S1_OF_RMISC_T_T,2.94432093,
+Scope 1,Other_Fuel,Refinery miscellaneous,Energy - Net CV,kWh (Net CV),S1_OF_RMISC_0_KWHNCV,0.00025961,
+Scope 1,Other_Fuel,Refinery miscellaneous,Energy - Gross CV,kWh,S1_OF_RMISC_EGCV_KWH,0.00024663,1
+Scope 1,Other_Fuel,Waste oils,Tonnes,tonnes,S1_OF_WO_T_T,3.21937916,12556
+Scope 1,Other_Fuel,Waste oils,Volume,litres,S1_OF_WO_V_LTR,0.00274924,10.722
+Scope 1,Other_Fuel,Waste oils,Energy - Net CV,kWh (Net CV),S1_OF_WO_0_KWHNCV,0.00027459,1.071
+Scope 1,Other_Fuel,Waste oils,Energy - Gross CV,kWh,S1_OF_WO_EGCV_KWH,0.00025641,1
+Scope 1,Other_Fuel,Coal (industrial),Tonnes,tonnes,S1_OF_C4_T_T,2.39528994,7428
+Scope 1,Other_Fuel,Coal (industrial),Energy - Net CV,kWh (Net CV),S1_OF_C4_0_KWHNCV,0.00033944,1.053
+Scope 1,Other_Fuel,Coal (industrial),Energy - Gross CV,kWh,S1_OF_C4_EGCV_KWH,0.00032246,1
+Scope 1,Other_Fuel,Coal (electricity generation),Tonnes,tonnes,S1_OF_C3_T_T,2.22522448,6967
+Scope 1,Other_Fuel,Coal (electricity generation),Energy - Net CV,kWh (Net CV),S1_OF_C3_0_KWHNCV,0.00033621,1.053
+Scope 1,Other_Fuel,Coal (electricity generation),Energy - Gross CV,kWh,S1_OF_C3_EGCV_KWH,0.00031939,1
+Scope 1,Other_Fuel,Coal (domestic),Tonnes,tonnes,S1_OF_C1_T_T,2.90495234,8366
+Scope 1,Other_Fuel,Coal (domestic),Energy - Net CV,kWh (Net CV),S1_OF_C1_0_KWHNCV,0.00036549,1.053
+Scope 1,Other_Fuel,Coal (domestic),Energy - Gross CV,kWh,S1_OF_C1_EGCV_KWH,0.00034721,1
+Scope 1,Other_Fuel,Coking coal,Tonnes,tonnes,S1_OF_C5_T_T,3.16465002,8842
+Scope 1,Other_Fuel,Coking coal,Energy - Net CV,kWh (Net CV),S1_OF_C5_0_KWHNCV,0.00037675,1.053
+Scope 1,Other_Fuel,Coking coal,Energy - Gross CV,kWh,S1_OF_C5_EGCV_KWH,0.0003579,1
+Scope 1,Other_Fuel,Petroleum coke,Tonnes,tonnes,S1_OF_PC_T_T,3.38657168,9933
+Scope 1,Other_Fuel,Petroleum coke,Energy - Net CV,kWh (Net CV),S1_OF_PC_0_KWHNCV,0.00035887,1.053
+Scope 1,Other_Fuel,Petroleum coke,Energy - Gross CV,kWh,S1_OF_PC_EGCV_KWH,0.00034092,1
+Scope 1,Other_Fuel,Coal (electricity generation - home produced coal only),Tonnes,tonnes,S1_OF_C2_T_T,2.2217467,6956
+Scope 1,Other_Fuel,Coal (electricity generation - home produced coal only),Energy - Net CV,kWh (Net CV),S1_OF_C2_0_KWHNCV,0.00033621,1.053
+Scope 1,Other_Fuel,Coal (electricity generation - home produced coal only),Energy - Gross CV,kWh,S1_OF_C2_EGCV_KWH,0.00031939,1
+Scope 1,Other_Fuel,Biogas,Biogas,tonnes,S1_OF_BG_BG_T,0.00124314,6105
+Scope 1,Other_Fuel,Biogas,Biogas,kWh,S1_OF_BG_BG_KWH,0.00000022,1
+Scope 1,Other_Fuel,Landfill gas,Landfill gas,tonnes,S1_OF_LG_LG_T,0.00069696,3755
+Scope 1,Other_Fuel,Landfill gas,Landfill gas,kWh,S1_OF_LG_LG_KWH,0.0000002,1
+Scope 1,Other_Fuel,Wood logs,Wood logs,tonnes,S1_OF_WL_0_T,0.04698508,4516
+Scope 1,Other_Fuel,Wood logs,Wood logs,kWh,S1_OF_WL_0_KWH,0.0000115,1
+Scope 1,Other_Fuel,Wood chips,Wood chips,tonnes,S1_OF_WC_0_T,0.04343964,4087
+Scope 1,Other_Fuel,Wood chips,Wood chips,kWh,S1_OF_WC_0_KWH,0.0000115,1
+Scope 1,Other_Fuel,Wood pellets,Wood pellets,tonnes,S1_OF_WP_0_T,0.05519389,5193
+Scope 1,Other_Fuel,Wood pellets,Wood pellets,kWh,S1_OF_WP_0_KWH,0.0000115,1
+Scope 1,Other_Fuel,Grass/straw,Grass/straw,tonnes,S1_OF_GS_GS_T,0.04735709,4401
+Scope 1,Other_Fuel,Grass/straw,Grass/straw,kWh,S1_OF_GS_GS_KWH,0.00001273,1
+Scope 1,Other_Biofuel,Bioethanol,,litres,S1_OBF_BETH_0_LTR,0.00000901,6.551
+Scope 1,Other_Biofuel,Bioethanol,,GJ,S1_OBF_BETH_0_GJ,0.00042339,277.778
+Scope 1,Other_Biofuel,Bioethanol,,kg,S1_OBF_BETH_0_KG,0.00001135,8.25
+Scope 1,Other_Biofuel,Biodiesel ME,,litres,S1_OBF_BDME_0_LTR,0.00016751,9.568
+Scope 1,Other_Biofuel,Biodiesel ME,,GJ,S1_OBF_BDME_0_GJ,0.00505961,277.778
+Scope 1,Other_Biofuel,Biodiesel ME,,kg,S1_OBF_BDME_0_KG,0.00018822,10.75
+Scope 1,Other_Biofuel,Biomethane (compressed),,GJ,S1_OBF_BMC_0_GJ,0.00010625,277.778
+Scope 1,Other_Biofuel,Biomethane (compressed),,kg,S1_OBF_BMC_0_KG,0.00000521,
+Scope 1,Other_Biofuel,Biodiesel ME (from used cooking oil),,litres,S1_OBF_BDUCO_0_LTR,0.00016751,9.568
+Scope 1,Other_Biofuel,Biodiesel ME (from used cooking oil),,GJ,S1_OBF_BDUCO_0_GJ,0.00505961,277.778
+Scope 1,Other_Biofuel,Biodiesel ME (from used cooking oil),,kg,S1_OBF_BDUCO_0_KG,0.00018822,10.75
+Scope 1,Other_Biofuel,Biodiesel ME (from tallow),,litres,S1_OBF_BDT_0_LTR,0.00016751,9.568
+Scope 1,Other_Biofuel,Biodiesel ME (from tallow),,GJ,S1_OBF_BDT_0_GJ,0.00505961,277.778
+Scope 1,Other_Biofuel,Biodiesel ME (from tallow),,kg,S1_OBF_BDT_0_KG,0.00018822,10.75
+Scope 1,Other_Biofuel,Biodiesel HVO,,litres,S1_OBF_BHVO_0_LTR,0.00003558,9.931
+Scope 1,Other_Biofuel,Biodiesel HVO,,GJ,S1_OBF_BHVO_0_GJ,0.00103677,277.778
+Scope 1,Other_Biofuel,Biodiesel HVO,,kg,S1_OBF_BHVO_0_KG,0.00004562,12.731
+Scope 1,Other_Biofuel,Biopropane,,litres,S1_OBF_BPRO_0_LTR,0.00000213,
+Scope 1,Other_Biofuel,Biopropane,,GJ,S1_OBF_BPRO_0_GJ,0.00008952,277.778
+Scope 1,Other_Biofuel,Biopropane,,kg,S1_OBF_BPRO_0_KG,0.00000415,
+Scope 1,Other_Biofuel,Development diesel,,litres,S1_OBF_DEVD_0_LTR,0.00003705,
+Scope 1,Other_Biofuel,Development diesel,,GJ,S1_OBF_DEVD_0_GJ,0.00103677,277.778
+Scope 1,Other_Biofuel,Development diesel,,kg,S1_OBF_DEVD_0_KG,0.00004461,
+Scope 1,Other_Biofuel,Development petrol,,litres,S1_OBF_DEVP_0_LTR,0.00001402,
+Scope 1,Other_Biofuel,Development petrol,,GJ,S1_OBF_DEVP_0_GJ,0.00042339,277.778
+Scope 1,Other_Biofuel,Development petrol,,kg,S1_OBF_DEVP_0_KG,0.0000189,
+Scope 1,Other_Biofuel,Off road biodiesel,,litres,S1_OBF_ORBD_0_LTR,0.00016751,
+Scope 1,Other_Biofuel,Off road biodiesel,,GJ,S1_OBF_ORBD_0_GJ,0.00505961,277.778
+Scope 1,Other_Biofuel,Off road biodiesel,,kg,S1_OBF_ORBD_0_KG,0.00018822,
+Scope 1,Other_Biofuel,Biomethane (liquified),,GJ,S1_OBF_BML_0_GJ,0.00010625,277.778
+Scope 1,Other_Biofuel,Biomethane (liquified),,kg,S1_OBF_BML_0_KG,0.00000521,15.083
+Scope 1,Other_Biofuel,Methanol (bio),,litres,S1_OBF_METH_0_LTR,0.00000669,
+Scope 1,Other_Biofuel,Methanol (bio),,GJ,S1_OBF_METH_0_GJ,0.00042339,277.778
+Scope 1,Other_Biofuel,Methanol (bio),,kg,S1_OBF_METH_0_KG,0.00000844,
+Scope 1,Other_Biofuel,Avtur (renewable),,litres,S1_OBF_AVTR_0_LTR,0.00002531,
+Scope 1,Other_Biofuel,Avtur (renewable),,GJ,S1_OBF_AVTR_0_GJ,0.0007234,277.778
+Scope 1,Other_Biofuel,Avtur (renewable),,kg,S1_OBF_AVTR_0_KG,0.00003179,
+Scope 1,Other_Biofuel,Bioethanol,,tonnes,S1_OBF_BETH_0_T,0.01135,8250
+Scope 1,Other_Biofuel,Biodiesel ME,,tonnes,S1_OBF_BDME_0_T,0.18822,10750
+Scope 1,Other_Biofuel,Biomethane (compressed),,tonnes,S1_OBF_BMC_0_T,0.00521,
+Scope 1,Other_Biofuel,Biodiesel ME (from used cooking oil),,tonnes,S1_OBF_BDUCO_0_T,0.18822,10750
+Scope 1,Other_Biofuel,Biodiesel ME (from tallow),,tonnes,S1_OBF_BDT_0_T,0.18822,10750
+Scope 1,Other_Biofuel,Biodiesel HVO,,tonnes,S1_OBF_BHVO_0_T,0.04562,12731
+Scope 1,Other_Biofuel,Biopropane,,tonnes,S1_OBF_BPRO_0_T,0.00415,
+Scope 1,Other_Biofuel,Development diesel,,tonnes,S1_OBF_DEVD_0_T,0.04461,
+Scope 1,Other_Biofuel,Development petrol,,tonnes,S1_OBF_DEVP_0_T,0.0189,
+Scope 1,Other_Biofuel,Off road biodiesel,,tonnes,S1_OBF_ORBD_0_T,0.18822,
+Scope 1,Other_Biofuel,Biomethane (liquified),,tonnes,S1_OBF_BML_0_T,0.00521,15083
+Scope 1,Other_Biofuel,Methanol (bio),,tonnes,S1_OBF_METH_0_T,0.00844,
+Scope 1,Other_Biofuel,Avtur (renewable),,tonnes,S1_OBF_AVTR_0_T,0.03179,
+Scope 1,Other_Biofuel,Bioethanol,,kWh,S1_OBF_BETH_0_KWH,0.000001524203,1
+Scope 1,Other_Biofuel,Biodiesel ME,,kWh,S1_OBF_BDME_0_KWH,0.000018214581,1
+Scope 1,Other_Biofuel,Biomethane (compressed),,kWh,S1_OBF_BMC_0_KWH,0.0000003825,1
+Scope 1,Other_Biofuel,Biodiesel ME (from used cooking oil),,kWh,S1_OBF_BDUCO_0_KWH,0.000018214581,1
+Scope 1,Other_Biofuel,Biodiesel ME (from tallow),,kWh,S1_OBF_BDT_0_KWH,0.000018214581,1
+Scope 1,Other_Biofuel,Biodiesel HVO,,kWh,S1_OBF_BHVO_0_KWH,0.000003732369,1
+Scope 1,Other_Biofuel,Biopropane,,kWh,S1_OBF_BPRO_0_KWH,0.000000322272,1
+Scope 1,Other_Biofuel,Development diesel,,kWh,S1_OBF_DEVD_0_KWH,0.000003732369,1
+Scope 1,Other_Biofuel,Development petrol,,kWh,S1_OBF_DEVP_0_KWH,0.000001524203,1
+Scope 1,Other_Biofuel,Off road biodiesel,,kWh,S1_OBF_ORBD_0_KWH,0.000018214581,1
+Scope 1,Other_Biofuel,Biomethane (liquified),,kWh,S1_OBF_BML_0_KWH,0.0000003825,1
+Scope 1,Other_Biofuel,Methanol (bio),,kWh,S1_OBF_METH_0_KWH,0.000001524203,1
+Scope 1,Other_Biofuel,Avtur (renewable),,kWh,S1_OBF_AVTR_0_KWH,0.000002604238,1
+Scope 2,Purchased_Heat,Onsite heat and steam,Onsite heat and steam,kWh,S2_PH_OHS_OHS_KWH,0.00017529,1
+Scope 2,Purchased_Heat,District heat and steam,District heat and steam,kWh,S2_PH_DHS_DHS_KWH,0.00017529,1
+Scope 2,Purchased_Cooling,Purchased cooling,Purchased cooling,kWh,S2_PC_PC_PC_KWH,0,1
+Scope 1,Vehicles_Company Cars,Diesel (average biofuel blend),Tonnes,tonnes,S1_VCC_D2_T_T,3.08794462,12651
+Scope 1,Vehicles_Company Cars,Diesel (average biofuel blend),Volume,litres,S1_VCC_D2_V_LTR,0.00257082,10.531
+Scope 1,Vehicles_Company Cars,Diesel (average biofuel blend),Energy - Net CV,kWh (Net CV),S1_VCC_D2_0_KWHNCV,0.00025953,1.063
+Scope 1,Vehicles_Company Cars,Diesel (average biofuel blend),Energy - Gross CV,kWh,S1_VCC_D2_EGCV_KWH,0.00024411,1
+Scope 1,Vehicles_Company Cars,Diesel (100% mineral diesel),Tonnes,tonnes,S1_VCC_D1_T_T,3.20391143,12715
+Scope 1,Vehicles_Company Cars,Diesel (100% mineral diesel),Volume,litres,S1_VCC_D1_V_LTR,0.00266155,10.561
+Scope 1,Vehicles_Company Cars,Diesel (100% mineral diesel),Energy - Net CV,kWh (Net CV),S1_VCC_D1_0_KWHNCV,0.00026808,1.064
+Scope 1,Vehicles_Company Cars,Diesel (100% mineral diesel),Energy - Gross CV,kWh,S1_VCC_D1_EGCV_KWH,0.00025199,1
+Scope 1,Vehicles_Company Cars,Petrol (average biofuel blend),Tonnes,tonnes,S1_VCC_PABB_T_T,2.77297935,12628
+Scope 1,Vehicles_Company Cars,Petrol (average biofuel blend),Volume,litres,S1_VCC_PABB_V_LTR,0.00206916,9.423
+Scope 1,Vehicles_Company Cars,Petrol (average biofuel blend),Energy - Net CV,kWh (Net CV),S1_VCC_PABB_0_KWHNCV,0.00023181,1.056
+Scope 1,Vehicles_Company Cars,Petrol (average biofuel blend),Energy - Gross CV,kWh,S1_VCC_PABB_EGCV_KWH,0.00021956,1
+Scope 1,Vehicles_Company Cars,Petrol (100% mineral petrol),Tonnes,tonnes,S1_VCC_PMP_T_T,3.15408213,13056
+Scope 1,Vehicles_Company Cars,Petrol (100% mineral petrol),Volume,litres,S1_VCC_PMP_V_LTR,0.00233984,9.685
+Scope 1,Vehicles_Company Cars,Petrol (100% mineral petrol),Energy - Net CV,kWh (Net CV),S1_VCC_PMP_0_KWHNCV,0.00025431,1.053
+Scope 1,Vehicles_Company Cars,Petrol (100% mineral petrol),Energy - Gross CV,kWh,S1_VCC_PMP_EGCV_KWH,0.00024159,1
+Scope 1,Vehicles_Company Cars,LPG,Volume,litres,S1_VCC_LPG_V_LTR,0.00155713,7.259
+Scope 1,Vehicles_Company Cars,Unknown,Energy - Gross CV,kWh,S1_VCC_U_EGCV_KWH,0.000231835,1
+Scope 1,Vehicles_Company Cars,Unknown,Volume,litres,S1_VCC_U_V_LTR,0.00231999,9.977
+Scope 1,Vehicles_Company Cars,Unknown,Tonnes,tonnes,S1_VCC_U_T_T,2.930461985,12639.5
+Scope 1,Vehicles_Company Cars,Small car,Diesel,km,S1_VCC_SC_D_KM,0.0001434,0.58744
+Scope 1,Vehicles_Company Cars,Small car,Petrol,km,S1_VCC_SC_P_KM,0.00014308,0.651667
+Scope 1,Vehicles_Company Cars,Small car,Hybrid Petrol,km,S1_VCC_SC_HYBP_KM,0.00011413,0.512782
+Scope 1,Vehicles_Company Cars,Small car,Hybrid Diesel,km,S1_VCC_SC_HYBD_KM,0.00011413,0.512782
+Scope 1,Vehicles_Company Cars,Small car,Hybrid Unknown,km,S1_VCC_SC_HYBU_KM,0.00011413,0.512782
+Scope 1,Vehicles_Company Cars,Small car,Unknown,km,S1_VCC_SC_U_KM,0.00014322,0.643483
+Scope 1,Vehicles_Company Cars,Small car,Plug-in Hybrid Electric Vehicle Petrol,km,S1_VCC_SC_PHEVP_KM,0.00003008,0.135148
+Scope 1,Vehicles_Company Cars,Small car,Plug-in Hybrid Electric Vehicle Diesel,km,S1_VCC_SC_PHEVD_KM,0.00003008,0.135148
+Scope 1,Vehicles_Company Cars,Small car,Plug-in Hybrid Electric Vehicle Unknown,km,S1_VCC_SC_PHEVU_KM,0.00003008,0.135148
+Scope 1,Vehicles_Company Cars,Small car,Diesel,miles,S1_VCC_SC_D_MILE,0.00023078,0.945393
+Scope 1,Vehicles_Company Cars,Small car,Petrol,miles,S1_VCC_SC_P_MILE,0.00023027,1.048779
+Scope 1,Vehicles_Company Cars,Small car,Hybrid Petrol,miles,S1_VCC_SC_HYBP_MILE,0.00018368,0.825268
+Scope 1,Vehicles_Company Cars,Small car,Hybrid Diesel,miles,S1_VCC_SC_HYBD_MILE,0.00018368,0.825268
+Scope 1,Vehicles_Company Cars,Small car,Hybrid Unknown,miles,S1_VCC_SC_HYBU_MILE,0.00018368,0.825268
+Scope 1,Vehicles_Company Cars,Small car,Unknown,miles,S1_VCC_SC_U_MILE,0.00023049,1.035584
+Scope 1,Vehicles_Company Cars,Small car,Plug-in Hybrid Electric Vehicle Petrol,miles,S1_VCC_SC_PHEVP_MILE,0.00004841,0.217505
+Scope 1,Vehicles_Company Cars,Small car,Plug-in Hybrid Electric Vehicle Diesel,miles,S1_VCC_SC_PHEVD_MILE,0.00004841,0.217505
+Scope 1,Vehicles_Company Cars,Small car,Plug-in Hybrid Electric Vehicle Unknown,miles,S1_VCC_SC_PHEVU_MILE,0.00004841,0.217505
+Scope 1,Vehicles_Company Cars,Medium car,Diesel,km,S1_VCC_MC_D_KM,0.00017174,0.703535
+Scope 1,Vehicles_Company Cars,Medium car,Petrol,km,S1_VCC_MC_P_KM,0.00017474,0.795864
+Scope 1,Vehicles_Company Cars,Medium car,Hybrid Petrol,km,S1_VCC_MC_HYBP_KM,0.00011724,0.526756
+Scope 1,Vehicles_Company Cars,Medium car,Hybrid Diesel,km,S1_VCC_MC_HYBD_KM,0.00011724,0.526756
+Scope 1,Vehicles_Company Cars,Medium car,Hybrid Unknown,km,S1_VCC_MC_HYBU_KM,0.00011724,0.526756
+Scope 1,Vehicles_Company Cars,Medium car,CNG,km,S1_VCC_MC_CNG_KM,0.00015504,0.847398
+Scope 1,Vehicles_Company Cars,Medium car,LPG,km,S1_VCC_MC_LPG_KM,0.00017427,0.812448
+Scope 1,Vehicles_Company Cars,Medium car,Unknown,km,S1_VCC_MC_U_KM,0.00017322,0.778272
+Scope 1,Vehicles_Company Cars,Medium car,Plug-in Hybrid Electric Vehicle Petrol,km,S1_VCC_MC_PHEVP_KM,0.00007789,0.349957
+Scope 1,Vehicles_Company Cars,Medium car,Plug-in Hybrid Electric Vehicle Diesel,km,S1_VCC_MC_PHEVD_KM,0.00007789,0.349957
+Scope 1,Vehicles_Company Cars,Medium car,Plug-in Hybrid Electric Vehicle Unknown,km,S1_VCC_MC_PHEVU_KM,0.00007789,0.349957
+Scope 1,Vehicles_Company Cars,Medium car,Diesel,miles,S1_VCC_MC_D_MILE,0.00027639,1.132235
+Scope 1,Vehicles_Company Cars,Medium car,Petrol,miles,S1_VCC_MC_P_MILE,0.00028121,1.280789
+Scope 1,Vehicles_Company Cars,Medium car,Hybrid Petrol,miles,S1_VCC_MC_HYBP_MILE,0.00018869,0.847778
+Scope 1,Vehicles_Company Cars,Medium car,Hybrid Diesel,miles,S1_VCC_MC_HYBD_MILE,0.00018869,0.847778
+Scope 1,Vehicles_Company Cars,Medium car,Hybrid Unknown,miles,S1_VCC_MC_HYBU_MILE,0.00018869,0.847778
+Scope 1,Vehicles_Company Cars,Medium car,CNG,miles,S1_VCC_MC_CNG_MILE,0.00024952,1.363795
+Scope 1,Vehicles_Company Cars,Medium car,LPG,miles,S1_VCC_MC_LPG_MILE,0.00028046,1.307506
+Scope 1,Vehicles_Company Cars,Medium car,Unknown,miles,S1_VCC_MC_U_MILE,0.00027877,1.252505
+Scope 1,Vehicles_Company Cars,Medium car,Plug-in Hybrid Electric Vehicle Petrol,miles,S1_VCC_MC_PHEVP_MILE,0.00012536,0.563239
+Scope 1,Vehicles_Company Cars,Medium car,Plug-in Hybrid Electric Vehicle Diesel,miles,S1_VCC_MC_PHEVD_MILE,0.00012536,0.563239
+Scope 1,Vehicles_Company Cars,Medium car,Plug-in Hybrid Electric Vehicle Unknown,miles,S1_VCC_MC_PHEVU_MILE,0.00012536,0.563239
+Scope 1,Vehicles_Company Cars,Large car,Diesel,km,S1_VCC_LC_D_KM,0.00021007,0.860555
+Scope 1,Vehicles_Company Cars,Large car,Petrol,km,S1_VCC_LC_P_KM,0.00026828,1.221898
+Scope 1,Vehicles_Company Cars,Large car,Hybrid Petrol,km,S1_VCC_LC_HYBP_KM,0.0001565,0.70315
+Scope 1,Vehicles_Company Cars,Large car,Hybrid Diesel,km,S1_VCC_LC_HYBD_KM,0.0001565,0.70315
+Scope 1,Vehicles_Company Cars,Large car,Hybrid Unknown,km,S1_VCC_LC_HYBU_KM,0.0001565,0.70315
+Scope 1,Vehicles_Company Cars,Large car,CNG,km,S1_VCC_LC_CNG_KM,0.00023722,1.296568
+Scope 1,Vehicles_Company Cars,Large car,LPG,km,S1_VCC_LC_LPG_KM,0.00026771,1.248065
+Scope 1,Vehicles_Company Cars,Large car,Unknown,km,S1_VCC_LC_U_KM,0.00022678,1.018915
+Scope 1,Vehicles_Company Cars,Large car,Plug-in Hybrid Electric Vehicle Petrol,km,S1_VCC_LC_PHEVP_KM,0.00010033,0.45078
+Scope 1,Vehicles_Company Cars,Large car,Plug-in Hybrid Electric Vehicle Diesel,km,S1_VCC_LC_PHEVD_KM,0.00010033,0.45078
+Scope 1,Vehicles_Company Cars,Large car,Plug-in Hybrid Electric Vehicle Unknown,km,S1_VCC_LC_PHEVU_KM,0.00010033,0.45078
+Scope 1,Vehicles_Company Cars,Large car,Diesel,miles,S1_VCC_LC_D_MILE,0.00033808,1.384949
+Scope 1,Vehicles_Company Cars,Large car,Petrol,miles,S1_VCC_LC_P_MILE,0.00043175,1.966433
+Scope 1,Vehicles_Company Cars,Large car,Hybrid Petrol,miles,S1_VCC_LC_HYBP_MILE,0.00025184,1.131509
+Scope 1,Vehicles_Company Cars,Large car,Hybrid Diesel,miles,S1_VCC_LC_HYBD_MILE,0.00025184,1.131509
+Scope 1,Vehicles_Company Cars,Large car,Hybrid Unknown,miles,S1_VCC_LC_HYBU_MILE,0.00025184,1.131509
+Scope 1,Vehicles_Company Cars,Large car,CNG,miles,S1_VCC_LC_CNG_MILE,0.00038177,2.086631
+Scope 1,Vehicles_Company Cars,Large car,LPG,miles,S1_VCC_LC_LPG_MILE,0.00043082,2.008485
+Scope 1,Vehicles_Company Cars,Large car,Unknown,miles,S1_VCC_LC_U_MILE,0.00036495,1.639709
+Scope 1,Vehicles_Company Cars,Large car,Plug-in Hybrid Electric Vehicle Petrol,miles,S1_VCC_LC_PHEVP_MILE,0.00016146,0.725435
+Scope 1,Vehicles_Company Cars,Large car,Plug-in Hybrid Electric Vehicle Diesel,miles,S1_VCC_LC_PHEVD_MILE,0.00016146,0.725435
+Scope 1,Vehicles_Company Cars,Large car,Plug-in Hybrid Electric Vehicle Unknown,miles,S1_VCC_LC_PHEVU_MILE,0.00016146,0.725435
+Scope 1,Vehicles_Company Cars,Average car,Diesel,km,S1_VCC_CAR_D_KM,0.00017304,0.708861
+Scope 1,Vehicles_Company Cars,Average car,Petrol,km,S1_VCC_CAR_P_KM,0.00016272,0.741119
+Scope 1,Vehicles_Company Cars,Average car,Hybrid Petrol,km,S1_VCC_CAR_HYBP_KM,0.00012825,0.576223
+Scope 1,Vehicles_Company Cars,Average car,Hybrid Diesel,km,S1_VCC_CAR_HYBD_KM,0.00012825,0.576223
+Scope 1,Vehicles_Company Cars,Average car,Hybrid Unknown,km,S1_VCC_CAR_HYBU_KM,0.00012825,0.576223
+Scope 1,Vehicles_Company Cars,Average car,CNG,km,S1_VCC_CAR_CNG_KM,0.00017414,0.951793
+Scope 1,Vehicles_Company Cars,Average car,LPG,km,S1_VCC_CAR_LPG_KM,0.00019599,0.913706
+Scope 1,Vehicles_Company Cars,Average car,Unknown,km,S1_VCC_CAR_U_KM,0.00016725,0.751449
+Scope 1,Vehicles_Company Cars,Average car,Plug-in Hybrid Electric Vehicle Petrol,km,S1_VCC_CAR_PHEVP_KM,0.00009167,0.41187
+Scope 1,Vehicles_Company Cars,Average car,Plug-in Hybrid Electric Vehicle Diesel,km,S1_VCC_CAR_PHEVD_KM,0.00009167,0.41187
+Scope 1,Vehicles_Company Cars,Average car,Plug-in Hybrid Electric Vehicle Unknown,km,S1_VCC_CAR_PHEVU_KM,0.00009167,0.41187
+Scope 1,Vehicles_Company Cars,Average car,Diesel,miles,S1_VCC_CAR_D_MILE,0.00027849,1.140838
+Scope 1,Vehicles_Company Cars,Average car,Petrol,miles,S1_VCC_CAR_P_MILE,0.00026187,1.192704
+Scope 1,Vehicles_Company Cars,Average car,Hybrid Petrol,miles,S1_VCC_CAR_HYBP_MILE,0.00020639,0.927304
+Scope 1,Vehicles_Company Cars,Average car,Hybrid Diesel,miles,S1_VCC_CAR_HYBD_MILE,0.00020639,0.927304
+Scope 1,Vehicles_Company Cars,Average car,Hybrid Unknown,miles,S1_VCC_CAR_HYBU_MILE,0.00020639,0.927304
+Scope 1,Vehicles_Company Cars,Average car,CNG,miles,S1_VCC_CAR_CNG_MILE,0.00028025,1.531756
+Scope 1,Vehicles_Company Cars,Average car,LPG,miles,S1_VCC_CAR_LPG_MILE,0.00031541,1.470443
+Scope 1,Vehicles_Company Cars,Average car,Unknown,miles,S1_VCC_CAR_U_MILE,0.00026915,1.209282
+Scope 1,Vehicles_Company Cars,Average car,Plug-in Hybrid Electric Vehicle Petrol,miles,S1_VCC_CAR_PHEVP_MILE,0.00014751,0.662758
+Scope 1,Vehicles_Company Cars,Average car,Plug-in Hybrid Electric Vehicle Diesel,miles,S1_VCC_CAR_PHEVD_MILE,0.00014751,0.662758
+Scope 1,Vehicles_Company Cars,Average car,Plug-in Hybrid Electric Vehicle Unknown,miles,S1_VCC_CAR_PHEVU_MILE,0.00014751,0.662758
+Scope 1,Vehicles_Company Cars,Small Motorbike,Small Motorbike Petrol,km,S1_VCC_SMB_SMBP_KM,0.00008319,0.378894
+Scope 1,Vehicles_Company Cars,Small Motorbike,Small Motorbike Diesel,km,S1_VCC_SMB_SMBD_KM,0.00008319,0.378894
+Scope 1,Vehicles_Company Cars,Small Motorbike,Small Motorbike Unknown,km,S1_VCC_SMB_SMBU_KM,0.00008319,0.378894
+Scope 1,Vehicles_Company Cars,Small Motorbike,Small Motorbike Petrol,miles,S1_VCC_SMB_SMBP_MILE,0.00013389,0.609811
+Scope 1,Vehicles_Company Cars,Small Motorbike,Small Motorbike Diesel,miles,S1_VCC_SMB_SMBD_MILE,0.00013389,0.609811
+Scope 1,Vehicles_Company Cars,Small Motorbike,Small Motorbike Unknown,miles,S1_VCC_SMB_SMBU_MILE,0.00013389,0.609811
+Scope 1,Vehicles_Company Cars,Medium Motorbike,Medium Motorbike Petrol,km,S1_VCC_MMB_MMBP_KM,0.00010107,0.46033
+Scope 1,Vehicles_Company Cars,Medium Motorbike,Medium Motorbike Diesel,km,S1_VCC_MMB_MMBD_KM,0.00010107,0.46033
+Scope 1,Vehicles_Company Cars,Medium Motorbike,Medium Motorbike Unknown,km,S1_VCC_MMB_MMBU_KM,0.00010107,0.46033
+Scope 1,Vehicles_Company Cars,Medium Motorbike,Medium Motorbike Petrol,miles,S1_VCC_MMB_MMBP_MILE,0.00016265,0.7408
+Scope 1,Vehicles_Company Cars,Medium Motorbike,Medium Motorbike Diesel,miles,S1_VCC_MMB_MMBD_MILE,0.00016265,0.7408
+Scope 1,Vehicles_Company Cars,Medium Motorbike,Medium Motorbike Unknown,miles,S1_VCC_MMB_MMBU_MILE,0.00016265,0.7408
+Scope 1,Vehicles_Company Cars,Large Motorbike,Large Motorbike Petrol,km,S1_VCC_LMB_LMBP_KM,0.00013252,0.603571
+Scope 1,Vehicles_Company Cars,Large Motorbike,Large Motorbike Diesel,km,S1_VCC_LMB_LMBD_KM,0.00013252,0.603571
+Scope 1,Vehicles_Company Cars,Large Motorbike,Large Motorbike Unknown,km,S1_VCC_LMB_LMBU_KM,0.00013252,0.603571
+Scope 1,Vehicles_Company Cars,Large Motorbike,Large Motorbike Petrol,miles,S1_VCC_LMB_LMBP_MILE,0.00021326,0.971306
+Scope 1,Vehicles_Company Cars,Large Motorbike,Large Motorbike Diesel,miles,S1_VCC_LMB_LMBD_MILE,0.00021326,0.971306
+Scope 1,Vehicles_Company Cars,Large Motorbike,Large Motorbike Unknown,miles,S1_VCC_LMB_LMBU_MILE,0.00021326,0.971306
+Scope 1,Vehicles_Company Cars,Average Motorbike,Average Motorbike Petrol,km,S1_VCC_AMB_AMBP_KM,0.00011367,0.517717
+Scope 1,Vehicles_Company Cars,Average Motorbike,Average Motorbike Diesel,km,S1_VCC_AMB_AMBD_KM,0.00011367,0.517717
+Scope 1,Vehicles_Company Cars,Average Motorbike,Average Motorbike Unknown,km,S1_VCC_AMB_AMBU_KM,0.00011367,0.517717
+Scope 1,Vehicles_Company Cars,Average Motorbike,Average Motorbike Petrol,miles,S1_VCC_AMB_AMBP_MILE,0.00018293,0.833166
+Scope 1,Vehicles_Company Cars,Average Motorbike,Average Motorbike Diesel,miles,S1_VCC_AMB_AMBD_MILE,0.00018293,0.833166
+Scope 1,Vehicles_Company Cars,Average Motorbike,Average Motorbike Unknown,miles,S1_VCC_AMB_AMBU_MILE,0.00018293,0.833166
+Scope 2,Vehicles_Company Cars,Small car,Plug-in Hybrid Electric Vehicle Electricity,km,S2_VCC_SC_PHEVE_KM,0.00002408,0.108191
+Scope 2,Vehicles_Company Cars,Small car,Battery Electric Vehicle,km,S2_VCC_SC_BEV_KM,0.00003339,0.188644
+Scope 2,Vehicles_Company Cars,Small car,Plug-in Hybrid Electric Vehicle Electricity,miles,S2_VCC_SC_PHEVE_MILE,0.00003877,0.174192
+Scope 2,Vehicles_Company Cars,Small car,Battery Electric Vehicle,miles,S2_VCC_SC_BEV_MILE,0.00005372,0.303503
+Scope 2,Vehicles_Company Cars,Medium car,Plug-in Hybrid Electric Vehicle Electricity,km,S2_VCC_MC_PHEVE_KM,0.00000931,0.04183
+Scope 2,Vehicles_Company Cars,Medium car,Battery Electric Vehicle,km,S2_VCC_MC_BEV_KM,0.00003513,0.198475
+Scope 2,Vehicles_Company Cars,Medium car,Plug-in Hybrid Electric Vehicle Electricity,miles,S2_VCC_MC_PHEVE_MILE,0.00001499,0.06735
+Scope 2,Vehicles_Company Cars,Medium car,Battery Electric Vehicle,miles,S2_VCC_MC_BEV_MILE,0.00005654,0.319435
+Scope 2,Vehicles_Company Cars,Large car,Plug-in Hybrid Electric Vehicle Electricity,km,S2_VCC_LC_PHEVE_KM,0.00001266,0.056881
+Scope 2,Vehicles_Company Cars,Large car,Battery Electric Vehicle,km,S2_VCC_LC_BEV_KM,0.00003807,0.215085
+Scope 2,Vehicles_Company Cars,Large car,Plug-in Hybrid Electric Vehicle Electricity,miles,S2_VCC_LC_PHEVE_MILE,0.00002037,0.091522
+Scope 2,Vehicles_Company Cars,Large car,Battery Electric Vehicle,miles,S2_VCC_LC_BEV_MILE,0.00006127,0.346158
+Scope 2,Vehicles_Company Cars,Average car,Plug-in Hybrid Electric Vehicle Electricity,km,S2_VCC_CAR_PHEVE_KM,0.00001171,0.052613
+Scope 2,Vehicles_Company Cars,Average car,Battery Electric Vehicle,km,S2_VCC_CAR_BEV_KM,0.00003663,0.206949
+Scope 2,Vehicles_Company Cars,Average car,Plug-in Hybrid Electric Vehicle Electricity,miles,S2_VCC_CAR_PHEVE_MILE,0.00001885,0.084692
+Scope 2,Vehicles_Company Cars,Average car,Battery Electric Vehicle,miles,S2_VCC_CAR_BEV_MILE,0.00005894,0.332994
+Scope 2,Vehicles_Company Cars,Electricity: UK,,kWh,S2_VCC_EUK_0_KWH,0.000177,1
+Scope 1,Vehicles_Distribution Vehicles,Diesel (average biofuel blend),Tonnes,tonnes,S1_VDV_D2_T_T,3.08794462,12651
+Scope 1,Vehicles_Distribution Vehicles,Diesel (average biofuel blend),Volume,litres,S1_VDV_D2_V_LTR,0.00257082,10.531
+Scope 1,Vehicles_Distribution Vehicles,Diesel (average biofuel blend),Energy - Net CV,kWh (Net CV),S1_VDV_D2_0_KWHNCV,0.00025953,1.063
+Scope 1,Vehicles_Distribution Vehicles,Diesel (average biofuel blend),Energy - Gross CV,kWh,S1_VDV_D2_EGCV_KWH,0.00024411,1
+Scope 1,Vehicles_Distribution Vehicles,Diesel (100% mineral diesel),Tonnes,tonnes,S1_VDV_D1_T_T,3.20391143,12715
+Scope 1,Vehicles_Distribution Vehicles,Diesel (100% mineral diesel),Volume,litres,S1_VDV_D1_V_LTR,0.00266155,10.561
+Scope 1,Vehicles_Distribution Vehicles,Diesel (100% mineral diesel),Energy - Net CV,kWh (Net CV),S1_VDV_D1_0_KWHNCV,0.00026808,1.064
+Scope 1,Vehicles_Distribution Vehicles,Diesel (100% mineral diesel),Energy - Gross CV,kWh,S1_VDV_D1_EGCV_KWH,0.00025199,1
+Scope 1,Vehicles_Distribution Vehicles,Petrol (average biofuel blend),Tonnes,tonnes,S1_VDV_PABB_T_T,2.77297935,12628
+Scope 1,Vehicles_Distribution Vehicles,Petrol (average biofuel blend),Volume,litres,S1_VDV_PABB_V_LTR,0.00206916,9.423
+Scope 1,Vehicles_Distribution Vehicles,Petrol (average biofuel blend),Energy - Net CV,kWh (Net CV),S1_VDV_PABB_0_KWHNCV,0.00023181,1.056
+Scope 1,Vehicles_Distribution Vehicles,Petrol (average biofuel blend),Energy - Gross CV,kWh,S1_VDV_PABB_EGCV_KWH,0.00021956,1
+Scope 1,Vehicles_Distribution Vehicles,Petrol (100% mineral petrol),Tonnes,tonnes,S1_VDV_PMP_T_T,3.15408213,13056
+Scope 1,Vehicles_Distribution Vehicles,Petrol (100% mineral petrol),Volume,litres,S1_VDV_PMP_V_LTR,0.00233984,9.685
+Scope 1,Vehicles_Distribution Vehicles,Petrol (100% mineral petrol),Energy - Net CV,kWh (Net CV),S1_VDV_PMP_0_KWHNCV,0.00025431,1.053
+Scope 1,Vehicles_Distribution Vehicles,Petrol (100% mineral petrol),Energy - Gross CV,kWh,S1_VDV_PMP_EGCV_KWH,0.00024159,1
+Scope 1,Vehicles_Distribution Vehicles,Class I (up to 1.305 tonnes),Diesel,km,S1_VDV_CI_D_KM,0.00015738,0.644709
+Scope 1,Vehicles_Distribution Vehicles,Class I (up to 1.305 tonnes),Petrol,km,S1_VDV_CI_P_KM,0.00020188,0.919475
+Scope 1,Vehicles_Distribution Vehicles,Class I (up to 1.305 tonnes),Diesel,miles,S1_VDV_CI_D_MILE,0.00025329,1.037606
+Scope 1,Vehicles_Distribution Vehicles,Class I (up to 1.305 tonnes),Petrol,miles,S1_VDV_CI_P_MILE,0.0003249,1.479778
+Scope 1,Vehicles_Distribution Vehicles,Class II (1.305 to 1.74 tonnes),Diesel,km,S1_VDV_CII_D_KM,0.0001926,0.788989
+Scope 1,Vehicles_Distribution Vehicles,Class II (1.305 to 1.74 tonnes),Petrol,km,S1_VDV_CII_P_KM,0.00020874,0.95072
+Scope 1,Vehicles_Distribution Vehicles,Class II (1.305 to 1.74 tonnes),Diesel,miles,S1_VDV_CII_D_MILE,0.00030996,1.269755
+Scope 1,Vehicles_Distribution Vehicles,Class II (1.305 to 1.74 tonnes),Petrol,miles,S1_VDV_CII_P_MILE,0.00033594,1.53006
+Scope 1,Vehicles_Distribution Vehicles,Class III (1.74 to 3.5 tonnes),Diesel,km,S1_VDV_CIII_D_KM,0.00027878,1.142026
+Scope 1,Vehicles_Distribution Vehicles,Class III (1.74 to 3.5 tonnes),Petrol,km,S1_VDV_CIII_P_KM,0.00033845,1.541492
+Scope 1,Vehicles_Distribution Vehicles,Class III (1.74 to 3.5 tonnes),Plug-in Hybrid Electric Vehicle Unknown,km,S1_VDV_CIII_PHEVU_KM,0.00013055,0.586557
+Scope 1,Vehicles_Distribution Vehicles,Class III (1.74 to 3.5 tonnes),Diesel,miles,S1_VDV_CIII_D_MILE,0.00044866,1.837942
+Scope 1,Vehicles_Distribution Vehicles,Class III (1.74 to 3.5 tonnes),Petrol,miles,S1_VDV_CIII_P_MILE,0.00054468,2.48078
+Scope 1,Vehicles_Distribution Vehicles,Class III (1.74 to 3.5 tonnes),Plug-in Hybrid Electric Vehicle Unknown,miles,S1_VDV_CIII_PHEVU_MILE,0.0002101,0.943973
+Scope 1,Vehicles_Distribution Vehicles,Average (up to 3.5 tonnes),Diesel,km,S1_VDV_ART6_D_KM,0.00025561,1.04711
+Scope 1,Vehicles_Distribution Vehicles,Average (up to 3.5 tonnes),Petrol,km,S1_VDV_ART6_P_KM,0.00021335,0.971716
+Scope 1,Vehicles_Distribution Vehicles,Average (up to 3.5 tonnes),CNG,km,S1_VDV_ART6_CNG_KM,0.00025113,1.372595
+Scope 1,Vehicles_Distribution Vehicles,Average (up to 3.5 tonnes),LPG,km,S1_VDV_ART6_LPG_KM,0.0002761,1.287179
+Scope 1,Vehicles_Distribution Vehicles,Average (up to 3.5 tonnes),Unknown,km,S1_VDV_ART6_U_KM,0.0002543,1.142562
+Scope 1,Vehicles_Distribution Vehicles,Average (up to 3.5 tonnes),Plug-in Hybrid Electric Vehicle Unknown,km,S1_VDV_ART6_PHEVU_KM,0.00013055,0.586557
+Scope 1,Vehicles_Distribution Vehicles,Average (up to 3.5 tonnes),Diesel,miles,S1_VDV_ART6_D_MILE,0.00041138,1.685224
+Scope 1,Vehicles_Distribution Vehicles,Average (up to 3.5 tonnes),Petrol,miles,S1_VDV_ART6_P_MILE,0.00034336,1.563855
+Scope 1,Vehicles_Distribution Vehicles,Average (up to 3.5 tonnes),CNG,miles,S1_VDV_ART6_CNG_MILE,0.00040415,2.208953
+Scope 1,Vehicles_Distribution Vehicles,Average (up to 3.5 tonnes),LPG,miles,S1_VDV_ART6_LPG_MILE,0.00044433,2.071469
+Scope 1,Vehicles_Distribution Vehicles,Average (up to 3.5 tonnes),Unknown,miles,S1_VDV_ART6_U_MILE,0.00040926,1.838792
+Scope 1,Vehicles_Distribution Vehicles,Average (up to 3.5 tonnes),Plug-in Hybrid Electric Vehicle Unknown,miles,S1_VDV_ART6_PHEVU_MILE,0.0002101,0.943973
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>3.5 - 7.5 tonnes),0% Laden,km,S1_VDV_R2_0%L_KM,0.00046138,1.89005
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>3.5 - 7.5 tonnes),50% Laden,km,S1_VDV_R2_50%L_KM,0.00050103,2.052476
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>3.5 - 7.5 tonnes),100% Laden,km,S1_VDV_R2_100%L_KM,0.00054068,2.214903
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>3.5 - 7.5 tonnes),Average laden,km,S1_VDV_R2_AL_KM,0.00049548,2.029741
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>3.5 - 7.5 tonnes),0% Laden,miles,S1_VDV_R2_0%L_MILE,0.00074251,3.041703
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>3.5 - 7.5 tonnes),50% Laden,miles,S1_VDV_R2_50%L_MILE,0.00080632,3.303101
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>3.5 - 7.5 tonnes),100% Laden,miles,S1_VDV_R2_100%L_MILE,0.00087012,3.564459
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>3.5 - 7.5 tonnes),Average laden,miles,S1_VDV_R2_AL_MILE,0.00079738,3.266478
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>7.5 tonnes-17 tonnes),0% Laden,km,S1_VDV_R3_0%L_KM,0.00055061,2.255582
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>7.5 tonnes-17 tonnes),50% Laden,km,S1_VDV_R3_50%L_KM,0.00062832,2.573922
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>7.5 tonnes-17 tonnes),100% Laden,km,S1_VDV_R3_100%L_KM,0.00070603,2.892262
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>7.5 tonnes-17 tonnes),Average laden,km,S1_VDV_R3_AL_KM,0.00060501,2.478432
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>7.5 tonnes-17 tonnes),0% Laden,miles,S1_VDV_R3_0%L_MILE,0.00088612,3.630003
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>7.5 tonnes-17 tonnes),50% Laden,miles,S1_VDV_R3_50%L_MILE,0.00101119,4.142354
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>7.5 tonnes-17 tonnes),100% Laden,miles,S1_VDV_R3_100%L_MILE,0.00113625,4.654664
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>7.5 tonnes-17 tonnes),Average laden,miles,S1_VDV_R3_AL_MILE,0.00097367,3.988653
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>17 tonnes),0% Laden,km,S1_VDV_R1_0%L_KM,0.000774,3.170702
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>17 tonnes),50% Laden,km,S1_VDV_R1_50%L_KM,0.00094152,3.85695
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>17 tonnes),100% Laden,km,S1_VDV_R1_100%L_KM,0.00110905,4.543239
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>17 tonnes),Average laden,km,S1_VDV_R1_AL_KM,0.00099156,4.061939
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>17 tonnes),0% Laden,miles,S1_VDV_R1_0%L_MILE,0.00124562,5.1027
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>17 tonnes),50% Laden,miles,S1_VDV_R1_50%L_MILE,0.00151523,6.207161
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>17 tonnes),100% Laden,miles,S1_VDV_R1_100%L_MILE,0.00178484,7.311622
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>17 tonnes),Average laden,miles,S1_VDV_R1_AL_MILE,0.00159575,6.537012
+Scope 1,Vehicles_Distribution Vehicles,All rigids,0% Laden,km,S1_VDV_ART3_0%L_KM,0.00067912,2.782024
+Scope 1,Vehicles_Distribution Vehicles,All rigids,50% Laden,km,S1_VDV_ART3_50%L_KM,0.00080803,3.310106
+Scope 1,Vehicles_Distribution Vehicles,All rigids,100% Laden,km,S1_VDV_ART3_100%L_KM,0.00093695,3.838229
+Scope 1,Vehicles_Distribution Vehicles,All rigids,Average laden,km,S1_VDV_ART3_AL_KM,0.00083751,3.430871
+Scope 1,Vehicles_Distribution Vehicles,All rigids,0% Laden,miles,S1_VDV_ART3_0%L_MILE,0.00109292,4.477162
+Scope 1,Vehicles_Distribution Vehicles,All rigids,50% Laden,miles,S1_VDV_ART3_50%L_MILE,0.0013004,5.327107
+Scope 1,Vehicles_Distribution Vehicles,All rigids,100% Laden,miles,S1_VDV_ART3_100%L_MILE,0.00150787,6.17701
+Scope 1,Vehicles_Distribution Vehicles,All rigids,Average laden,miles,S1_VDV_ART3_AL_MILE,0.00134783,5.521404
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>3.5 - 33t),0% Laden,km,S1_VDV_ART4_0%L_KM,0.00062775,2.571587
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>3.5 - 33t),50% Laden,km,S1_VDV_ART4_50%L_KM,0.00078163,3.201958
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>3.5 - 33t),100% Laden,km,S1_VDV_ART4_100%L_KM,0.00093552,3.832371
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>3.5 - 33t),Average laden,km,S1_VDV_ART4_AL_KM,0.00078471,3.214575
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>3.5 - 33t),0% Laden,miles,S1_VDV_ART4_0%L_MILE,0.00101024,4.138462
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>3.5 - 33t),50% Laden,miles,S1_VDV_ART4_50%L_MILE,0.00125789,5.152964
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>3.5 - 33t),100% Laden,miles,S1_VDV_ART4_100%L_MILE,0.00150555,6.167506
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>3.5 - 33t),Average laden,miles,S1_VDV_ART4_AL_MILE,0.00126285,5.173283
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>33t),0% Laden,km,S1_VDV_ART5_0%L_KM,0.00064734,2.651837
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>33t),50% Laden,km,S1_VDV_ART5_50%L_KM,0.00085827,3.515915
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>33t),100% Laden,km,S1_VDV_ART5_100%L_KM,0.00106921,4.380034
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>33t),Average laden,km,S1_VDV_ART5_AL_KM,0.00093421,3.827004
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>33t),0% Laden,miles,S1_VDV_ART5_0%L_MILE,0.00104178,4.267666
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>33t),50% Laden,miles,S1_VDV_ART5_50%L_MILE,0.00138125,5.65831
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>33t),100% Laden,miles,S1_VDV_ART5_100%L_MILE,0.00172072,7.048953
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>33t),Average laden,miles,S1_VDV_ART5_AL_MILE,0.00150346,6.158945
+Scope 1,Vehicles_Distribution Vehicles,All artics,0% Laden,km,S1_VDV_ART1_0%L_KM,0.00064659,2.648765
+Scope 1,Vehicles_Distribution Vehicles,All artics,50% Laden,km,S1_VDV_ART1_50%L_KM,0.00085536,3.503994
+Scope 1,Vehicles_Distribution Vehicles,All artics,100% Laden,km,S1_VDV_ART1_100%L_KM,0.00106414,4.359264
+Scope 1,Vehicles_Distribution Vehicles,All artics,Average laden,km,S1_VDV_ART1_AL_KM,0.00092854,3.803777
+Scope 1,Vehicles_Distribution Vehicles,All artics,0% Laden,miles,S1_VDV_ART1_0%L_MILE,0.00104057,4.262709
+Scope 1,Vehicles_Distribution Vehicles,All artics,50% Laden,miles,S1_VDV_ART1_50%L_MILE,0.00137656,5.639097
+Scope 1,Vehicles_Distribution Vehicles,All artics,100% Laden,miles,S1_VDV_ART1_100%L_MILE,0.00171255,7.015485
+Scope 1,Vehicles_Distribution Vehicles,All artics,Average laden,miles,S1_VDV_ART1_AL_MILE,0.00149432,6.121503
+Scope 1,Vehicles_Distribution Vehicles,All HGVs,0% Laden,km,S1_VDV_ART2_0%L_KM,0.00065975,2.702675
+Scope 1,Vehicles_Distribution Vehicles,All HGVs,50% Laden,km,S1_VDV_ART2_50%L_KM,0.00083589,3.424235
+Scope 1,Vehicles_Distribution Vehicles,All HGVs,100% Laden,km,S1_VDV_ART2_100%L_KM,0.00101203,4.145795
+Scope 1,Vehicles_Distribution Vehicles,All HGVs,Average laden,km,S1_VDV_ART2_AL_KM,0.00089121,3.650854
+Scope 1,Vehicles_Distribution Vehicles,All HGVs,0% Laden,miles,S1_VDV_ART2_0%L_MILE,0.00106176,4.349515
+Scope 1,Vehicles_Distribution Vehicles,All HGVs,50% Laden,miles,S1_VDV_ART2_50%L_MILE,0.00134523,5.510753
+Scope 1,Vehicles_Distribution Vehicles,All HGVs,100% Laden,miles,S1_VDV_ART2_100%L_MILE,0.0016287,6.671992
+Scope 1,Vehicles_Distribution Vehicles,All HGVs,Average laden,miles,S1_VDV_ART2_AL_MILE,0.00143425,5.875425
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>3.5 - 7.5 tonnes) Refrigerated,0% Laden,km,S1_VDV_R2Ref_0%L_KM,0.00054937,2.250502
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>3.5 - 7.5 tonnes) Refrigerated,50% Laden,km,S1_VDV_R2Ref_50%L_KM,0.00059667,2.444267
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>3.5 - 7.5 tonnes) Refrigerated,100% Laden,km,S1_VDV_R2Ref_100%L_KM,0.00064397,2.638032
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>3.5 - 7.5 tonnes) Refrigerated,Average laden,km,S1_VDV_R2Ref_AL_KM,0.00059005,2.417148
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>3.5 - 7.5 tonnes) Refrigerated,0% Laden,miles,S1_VDV_R2Ref_0%L_MILE,0.00088412,3.62181
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>3.5 - 7.5 tonnes) Refrigerated,50% Laden,miles,S1_VDV_R2Ref_50%L_MILE,0.00096024,3.933636
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>3.5 - 7.5 tonnes) Refrigerated,100% Laden,miles,S1_VDV_R2Ref_100%L_MILE,0.00103637,4.245504
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>3.5 - 7.5 tonnes) Refrigerated,Average laden,miles,S1_VDV_R2Ref_AL_MILE,0.00094959,3.890009
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>7.5 tonnes-17 tonnes) Refrigerated,0% Laden,km,S1_VDV_R3Ref_0%L_KM,0.00065559,2.685634
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>7.5 tonnes-17 tonnes) Refrigerated,50% Laden,km,S1_VDV_R3Ref_50%L_KM,0.0007483,3.065421
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>7.5 tonnes-17 tonnes) Refrigerated,100% Laden,km,S1_VDV_R3Ref_100%L_KM,0.00084101,3.445209
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>7.5 tonnes-17 tonnes) Refrigerated,Average laden,km,S1_VDV_R3Ref_AL_KM,0.00072049,2.951497
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>7.5 tonnes-17 tonnes) Refrigerated,0% Laden,miles,S1_VDV_R3Ref_0%L_MILE,0.00105508,4.32215
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>7.5 tonnes-17 tonnes) Refrigerated,50% Laden,miles,S1_VDV_R3Ref_50%L_MILE,0.00120428,4.93335
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>7.5 tonnes-17 tonnes) Refrigerated,100% Laden,miles,S1_VDV_R3Ref_100%L_MILE,0.00135348,5.54455
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>7.5 tonnes-17 tonnes) Refrigerated,Average laden,miles,S1_VDV_R3Ref_AL_MILE,0.00115952,4.74999
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>17 tonnes) Refrigerated,0% Laden,km,S1_VDV_R1Ref_0%L_KM,0.00092128,3.774036
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>17 tonnes) Refrigerated,50% Laden,km,S1_VDV_R1Ref_50%L_KM,0.00112114,4.592766
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>17 tonnes) Refrigerated,100% Laden,km,S1_VDV_R1Ref_100%L_KM,0.001321,5.411495
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>17 tonnes) Refrigerated,Average laden,km,S1_VDV_R1Ref_AL_KM,0.00118083,4.837286
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>17 tonnes) Refrigerated,0% Laden,miles,S1_VDV_R1Ref_0%L_MILE,0.00148266,6.073737
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>17 tonnes) Refrigerated,50% Laden,miles,S1_VDV_R1Ref_50%L_MILE,0.0018043,7.39134
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>17 tonnes) Refrigerated,100% Laden,miles,S1_VDV_R1Ref_100%L_MILE,0.00212594,8.708943
+Scope 1,Vehicles_Distribution Vehicles,Rigid (>17 tonnes) Refrigerated,Average laden,miles,S1_VDV_R1Ref_AL_MILE,0.00190036,7.784851
+Scope 1,Vehicles_Distribution Vehicles,All rigids Refrigerated,0% Laden,km,S1_VDV_ART3Ref_0%L_KM,0.00080843,3.311745
+Scope 1,Vehicles_Distribution Vehicles,All rigids Refrigerated,50% Laden,km,S1_VDV_ART3Ref_50%L_KM,0.00096223,3.941789
+Scope 1,Vehicles_Distribution Vehicles,All rigids Refrigerated,100% Laden,km,S1_VDV_ART3Ref_100%L_KM,0.00111603,4.571832
+Scope 1,Vehicles_Distribution Vehicles,All rigids Refrigerated,Average laden,km,S1_VDV_ART3Ref_AL_KM,0.00099739,4.085822
+Scope 1,Vehicles_Distribution Vehicles,All rigids Refrigerated,0% Laden,miles,S1_VDV_ART3Ref_0%L_MILE,0.00130103,5.329687
+Scope 1,Vehicles_Distribution Vehicles,All rigids Refrigerated,50% Laden,miles,S1_VDV_ART3Ref_50%L_MILE,0.00154855,6.343657
+Scope 1,Vehicles_Distribution Vehicles,All rigids Refrigerated,100% Laden,miles,S1_VDV_ART3Ref_100%L_MILE,0.00179606,7.357585
+Scope 1,Vehicles_Distribution Vehicles,All rigids Refrigerated,Average laden,miles,S1_VDV_ART3Ref_AL_MILE,0.00160513,6.575437
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>3.5 - 33t) Refrigerated,0% Laden,km,S1_VDV_ART4Ref_0%L_KM,0.00072566,2.972676
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>3.5 - 33t) Refrigerated,50% Laden,km,S1_VDV_ART4Ref_50%L_KM,0.00090403,3.703371
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>3.5 - 33t) Refrigerated,100% Laden,km,S1_VDV_ART4Ref_100%L_KM,0.00108239,4.434026
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>3.5 - 33t) Refrigerated,Average laden,km,S1_VDV_ART4Ref_AL_KM,0.00090759,3.717955
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>3.5 - 33t) Refrigerated,0% Laden,miles,S1_VDV_ART4Ref_0%L_MILE,0.00116782,4.783991
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>3.5 - 33t) Refrigerated,50% Laden,miles,S1_VDV_ART4Ref_50%L_MILE,0.00145487,5.959895
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>3.5 - 33t) Refrigerated,100% Laden,miles,S1_VDV_ART4Ref_100%L_MILE,0.00174192,7.135799
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>3.5 - 33t) Refrigerated,Average laden,miles,S1_VDV_ART4Ref_AL_MILE,0.00146061,5.983409
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>33t) Refrigerated,0% Laden,km,S1_VDV_ART5Ref_0%L_KM,0.000748,3.064192
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>33t) Refrigerated,50% Laden,km,S1_VDV_ART5Ref_50%L_KM,0.00099249,4.065749
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>33t) Refrigerated,100% Laden,km,S1_VDV_ART5Ref_100%L_KM,0.00123699,5.067347
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>33t) Refrigerated,Average laden,km,S1_VDV_ART5Ref_AL_KM,0.00108051,4.426324
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>33t) Refrigerated,0% Laden,miles,S1_VDV_ART5Ref_0%L_MILE,0.00120378,4.931301
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>33t) Refrigerated,50% Laden,miles,S1_VDV_ART5Ref_50%L_MILE,0.00159725,6.543157
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>33t) Refrigerated,100% Laden,miles,S1_VDV_ART5Ref_100%L_MILE,0.00199073,8.155053
+Scope 1,Vehicles_Distribution Vehicles,Articulated (>33t) Refrigerated,Average laden,miles,S1_VDV_ART5Ref_AL_MILE,0.0017389,7.123428
+Scope 1,Vehicles_Distribution Vehicles,All artics Refrigerated,0% Laden,km,S1_VDV_ART1Ref_0%L_KM,0.00074715,3.06071
+Scope 1,Vehicles_Distribution Vehicles,All artics Refrigerated,50% Laden,km,S1_VDV_ART1Ref_50%L_KM,0.00098913,4.051985
+Scope 1,Vehicles_Distribution Vehicles,All artics Refrigerated,100% Laden,km,S1_VDV_ART1Ref_100%L_KM,0.00123112,5.0433
+Scope 1,Vehicles_Distribution Vehicles,All artics Refrigerated,Average laden,km,S1_VDV_ART1Ref_AL_KM,0.00107395,4.399451
+Scope 1,Vehicles_Distribution Vehicles,All artics Refrigerated,0% Laden,miles,S1_VDV_ART1Ref_0%L_MILE,0.00120241,4.925689
+Scope 1,Vehicles_Distribution Vehicles,All artics Refrigerated,50% Laden,miles,S1_VDV_ART1Ref_50%L_MILE,0.00159184,6.520995
+Scope 1,Vehicles_Distribution Vehicles,All artics Refrigerated,100% Laden,miles,S1_VDV_ART1Ref_100%L_MILE,0.00198128,8.116341
+Scope 1,Vehicles_Distribution Vehicles,All artics Refrigerated,Average laden,miles,S1_VDV_ART1Ref_AL_MILE,0.00172834,7.080169
+Scope 1,Vehicles_Distribution Vehicles,All HGVs Refrigerated,0% Laden,km,S1_VDV_ART2Ref_0%L_KM,0.00077175,3.161485
+Scope 1,Vehicles_Distribution Vehicles,All HGVs Refrigerated,50% Laden,km,S1_VDV_ART2Ref_50%L_KM,0.00097835,4.007824
+Scope 1,Vehicles_Distribution Vehicles,All HGVs Refrigerated,100% Laden,km,S1_VDV_ART2Ref_100%L_KM,0.00118495,4.854164
+Scope 1,Vehicles_Distribution Vehicles,All HGVs Refrigerated,Average laden,km,S1_VDV_ART2Ref_AL_KM,0.00104323,4.273606
+Scope 1,Vehicles_Distribution Vehicles,All HGVs Refrigerated,0% Laden,miles,S1_VDV_ART2Ref_0%L_MILE,0.001242,5.08787
+Scope 1,Vehicles_Distribution Vehicles,All HGVs Refrigerated,50% Laden,miles,S1_VDV_ART2Ref_50%L_MILE,0.0015745,6.449961
+Scope 1,Vehicles_Distribution Vehicles,All HGVs Refrigerated,100% Laden,miles,S1_VDV_ART2Ref_100%L_MILE,0.00190699,7.812011
+Scope 1,Vehicles_Distribution Vehicles,All HGVs Refrigerated,Average laden,miles,S1_VDV_ART2Ref_AL_MILE,0.00167891,6.877678
+Scope 2,Vehicles_Distribution Vehicles,Class I (up to 1.305 tonnes),Battery Electric Vehicle,tonne.km,S2_VDV_CI_BEV_TKM,0.00011293,0.638023
+Scope 2,Vehicles_Distribution Vehicles,Class I (up to 1.305 tonnes),Battery Electric Vehicle,km,S2_VDV_CI_BEV_KM,0.00003438,0.194237
+Scope 2,Vehicles_Distribution Vehicles,Class I (up to 1.305 tonnes),Battery Electric Vehicle,miles,S2_VDV_CI_BEV_MILE,0.00005534,0.312655
+Scope 2,Vehicles_Distribution Vehicles,Class II (1.305 to 1.74 tonnes),Battery Electric Vehicle,tonne.km,S2_VDV_CII_BEV_TKM,0.00022553,1.274181
+Scope 2,Vehicles_Distribution Vehicles,Class II (1.305 to 1.74 tonnes),Battery Electric Vehicle,km,S2_VDV_CII_BEV_KM,0.00005229,0.295424
+Scope 2,Vehicles_Distribution Vehicles,Class II (1.305 to 1.74 tonnes),Battery Electric Vehicle,miles,S2_VDV_CII_BEV_MILE,0.00008415,0.475424
+Scope 2,Vehicles_Distribution Vehicles,Class III (1.74 to 3.5 tonnes),Plug-in Hybrid Electric Vehicle Electricity,tonne.km,S2_VDV_CIII_PHEVE_TKM,0.00003527,0.158467
+Scope 2,Vehicles_Distribution Vehicles,Class III (1.74 to 3.5 tonnes),Battery Electric Vehicle,tonne.km,S2_VDV_CIII_BEV_TKM,0.00018574,1.049379
+Scope 2,Vehicles_Distribution Vehicles,Class III (1.74 to 3.5 tonnes),Plug-in Hybrid Electric Vehicle Electricity,km,S2_VDV_CIII_PHEVE_KM,0.00001392,0.062542
+Scope 2,Vehicles_Distribution Vehicles,Class III (1.74 to 3.5 tonnes),Battery Electric Vehicle,km,S2_VDV_CIII_BEV_KM,0.00006887,0.389096
+Scope 2,Vehicles_Distribution Vehicles,Class III (1.74 to 3.5 tonnes),Plug-in Hybrid Electric Vehicle Electricity,miles,S2_VDV_CIII_PHEVE_MILE,0.0000224,0.100642
+Scope 2,Vehicles_Distribution Vehicles,Class III (1.74 to 3.5 tonnes),Battery Electric Vehicle,miles,S2_VDV_CIII_BEV_MILE,0.00011085,0.626271
+Scope 2,Vehicles_Distribution Vehicles,Average (up to 3.5 tonnes),Plug-in Hybrid Electric Vehicle Electricity,tonne.km,S2_VDV_ART6_PHEVE_TKM,0.00003527,0.158467
+Scope 2,Vehicles_Distribution Vehicles,Average (up to 3.5 tonnes),Battery Electric Vehicle,tonne.km,S2_VDV_ART6_BEV_TKM,0.00019907,1.124689
+Scope 2,Vehicles_Distribution Vehicles,Average (up to 3.5 tonnes),Plug-in Hybrid Electric Vehicle Electricity,km,S2_VDV_ART6_PHEVE_KM,0.00001392,0.062542
+Scope 2,Vehicles_Distribution Vehicles,Average (up to 3.5 tonnes),Battery Electric Vehicle,km,S2_VDV_ART6_BEV_KM,0.00006315,0.35678
+Scope 2,Vehicles_Distribution Vehicles,Average (up to 3.5 tonnes),Plug-in Hybrid Electric Vehicle Electricity,miles,S2_VDV_ART6_PHEVE_MILE,0.0000224,0.100642
+Scope 2,Vehicles_Distribution Vehicles,Average (up to 3.5 tonnes),Battery Electric Vehicle,miles,S2_VDV_ART6_BEV_MILE,0.00010162,0.574124
+Scope 2,Vehicles_Distribution Vehicles,Electricity: UK,,kWh,S2_VDV_EUK_0_KWH,0.000177,1
+Scope 1,Vehicles_Other,Diesel (average biofuel blend),Tonnes,tonnes,S1_VO_D2_T_T,3.08794462,12651
+Scope 1,Vehicles_Other,Diesel (average biofuel blend),Volume,litres,S1_VO_D2_V_LTR,0.00257082,10.531
+Scope 1,Vehicles_Other,Diesel (average biofuel blend),Energy - Gross CV,kWh,S1_VO_D2_EGCV_KWH,0.00024411,1
+Scope 1,Vehicles_Other,Diesel (100% mineral diesel),Tonnes,tonnes,S1_VO_D1_T_T,3.20391143,12715
+Scope 1,Vehicles_Other,Diesel (100% mineral diesel),Volume,litres,S1_VO_D1_V_LTR,0.00266155,10.561
+Scope 1,Vehicles_Other,Diesel (100% mineral diesel),Energy - Gross CV,kWh,S1_VO_D1_EGCV_KWH,0.00025199,1
+Scope 1,Vehicles_Other,Gas oil,Tonnes,tonnes,S1_VO_GO_T_T,3.22657859,12579
+Scope 1,Vehicles_Other,Gas oil,Volume,litres,S1_VO_GO_V_LTR,0.00275541,10.742
+Scope 1,Vehicles_Other,Gas oil,Energy - Gross CV,kWh,S1_VO_GO_EGCV_KWH,0.0002565,1
+Scope 1,Vehicles_Other,Petrol (average biofuel blend),Tonnes,tonnes,S1_VO_PABB_T_T,2.77297935,12628
+Scope 1,Vehicles_Other,Petrol (average biofuel blend),Volume,litres,S1_VO_PABB_V_LTR,0.00206916,9.423
+Scope 1,Vehicles_Other,Petrol (average biofuel blend),Energy - Gross CV,kWh,S1_VO_PABB_EGCV_KWH,0.00021956,1
+Scope 1,Vehicles_Other,Petrol (100% mineral petrol),Tonnes,tonnes,S1_VO_PMP_T_T,3.15408213,13056
+Scope 1,Vehicles_Other,Petrol (100% mineral petrol),Volume,litres,S1_VO_PMP_V_LTR,0.00233984,9.685
+Scope 1,Vehicles_Other,Petrol (100% mineral petrol),Energy - Gross CV,kWh,S1_VO_PMP_EGCV_KWH,0.00024159,1
+Scope 1,Vehicles_Other,Unknown,Energy - Gross CV,kWh,S1_VO_U_EGCV_KWH,0.000231835,1
+Scope 1,Vehicles_Other,Unknown,Volume,litres,S1_VO_U_V_LTR,0.00231999,9.977
+Scope 1,Vehicles_Other,Unknown,Tonnes,tonnes,S1_VO_U_T_T,2.930461985,12639.5
+Scope 2,Vehicles_Other,Electricity: UK,,kWh,S2_VO_EUK_0_KWH,0.000177,1
+Scope 1,Vehicles_Air,Aviation spirit,Tonnes,tonnes,S1_VAIR_AS_T_T,3.1936948,13099
+Scope 1,Vehicles_Air,Aviation spirit,Volume,litres,S1_VAIR_AS_V_LTR,0.00233116,9.561
+Scope 1,Vehicles_Air,Aviation spirit,Energy - Net CV,kWh (Net CV),S1_VAIR_AS_0_KWHNCV,0.00025666,1.053
+Scope 1,Vehicles_Air,Aviation spirit,Energy - Gross CV,kWh,S1_VAIR_AS_EGCV_KWH,0.00024382,1
+Scope 1,Vehicles_Air,Aviation turbine fuel,Tonnes,tonnes,S1_VAIR_ATF_T_T,3.1783652,12838
+Scope 1,Vehicles_Air,Aviation turbine fuel,Volume,litres,S1_VAIR_ATF_V_LTR,0.00254269,10.27
+Scope 1,Vehicles_Air,Aviation turbine fuel,Energy - Net CV,kWh (Net CV),S1_VAIR_ATF_0_KWHNCV,0.00026061,1.053
+Scope 1,Vehicles_Air,Aviation turbine fuel,Energy - Gross CV,kWh,S1_VAIR_ATF_EGCV_KWH,0.00024758,1
+Scope 1,Vehicles_Sea,Marine gas oil,Tonnes,tonnes,S1_VSEA_MGO_T_T,3.24530441,
+Scope 1,Vehicles_Sea,Marine gas oil,Volume,litres,S1_VSEA_MGO_V_LTR,0.00277139,
+Scope 1,Vehicles_Sea,Marine gas oil,Energy - Net CV,kWh (Net CV),S1_VSEA_MGO_0_KWHNCV,0.00027445,
+Scope 1,Vehicles_Sea,Marine gas oil,Energy - Gross CV,kWh,S1_VSEA_MGO_EGCV_KWH,0.00025798,1
+Scope 1,Vehicles_Sea,Marine fuel oil,Tonnes,tonnes,S1_VSEA_MFO_T_T,3.15475334,
+Scope 1,Vehicles_Sea,Marine fuel oil,Volume,litres,S1_VSEA_MFO_V_LTR,0.00310202,
+Scope 1,Vehicles_Sea,Marine fuel oil,Energy - Net CV,kWh (Net CV),S1_VSEA_MFO_0_KWHNCV,0.00027869,
+Scope 1,Vehicles_Sea,Marine fuel oil,Energy - Gross CV,kWh,S1_VSEA_MFO_EGCV_KWH,0.00026197,1
+Scope 1,Vehicles_Sea,Diesel (average biofuel blend),Tonnes,tonnes,S1_VSEA_D2_T_T,3.08794462,12651
+Scope 1,Vehicles_Sea,Diesel (average biofuel blend),Volume,litres,S1_VSEA_D2_V_LTR,0.00257082,10.531
+Scope 1,Vehicles_Sea,Diesel (average biofuel blend),Energy - Net CV,kWh (Net CV),S1_VSEA_D2_0_KWHNCV,0.00025953,1.063
+Scope 1,Vehicles_Sea,Diesel (average biofuel blend),Energy - Gross CV,kWh,S1_VSEA_D2_EGCV_KWH,0.00024411,1
+Scope 1,Vehicles_Air,Aviation spirit,,kg,S1_VAIR_AS_0_KG,0.0031936948,13.099
+Scope 1,Vehicles_Air,Aviation turbine fuel,,kg,S1_VAIR_ATF_0_KG,0.0031783652,12.838
+Scope 1,Vehicles_Sea,Marine gas oil,,kg,S1_VSEA_MGO_0_KG,0.00324530441,
+Scope 1,Vehicles_Sea,Marine fuel oil,,kg,S1_VSEA_MFO_0_KG,0.00315475334,
+Scope 1,Vehicles_Sea,Diesel (average biofuel blend),,kg,S1_VSEA_D2_0_KG,0.00308794462,12.651
+Scope 1,Vehicles_Other,Diesel (average biofuel blend),,kg,S1_VO_D2_0_KG,0.00308794462,12.651
+Scope 1,Vehicles_Other,Diesel (100% mineral diesel),,kg,S1_VO_D1_0_KG,0.00320391143,12.715
+Scope 1,Vehicles_Other,Gas oil,,kg,S1_VO_GO_0_KG,0.00322657859,12.579
+Scope 1,Vehicles_Other,Petrol (average biofuel blend),,kg,S1_VO_PABB_0_KG,0.00277297935,12.628
+Scope 1,Vehicles_Other,Petrol (100% mineral petrol),,kg,S1_VO_PMP_0_KG,0.00315408213,13.056
+Scope 1,Vehicles_Other,Unknown,,kg,S1_VO_U_0_KG,0.002930461985,12.6395
+Scope 1,Other_Fuel,Butane,,tonnes,S1_OF_BUT_0_T,3.03338067,13639
+Scope 1,Other_Fuel,Butane,,litres,S1_OF_BUT_0_LTR,0.00174533,7.847
+Scope 1,Other_Fuel,Butane,,kWh,S1_OF_BUT_0_KWH,0.00022241,1
+Scope 1,Other_Fuel,Natural gas,,tonnes,S1_OF_NG_0_T,2.57546441,14077
+Scope 1,Other_Fuel,Natural gas,,kWh,S1_OF_NG_0_KWH,0.00018296,1
+Scope 1,Other_Fuel,Natural gas (100% mineral blend),,tonnes,S1_OF_NGM_0_T,2.60330441,14077
+Scope 1,Other_Fuel,Natural gas (100% mineral blend),,kWh,S1_OF_NGM_0_KWH,0.00018494,1
+Scope 1,Other_Fuel,Propane,,tonnes,S1_OF_P_0_T,2.99763233,14000
+Scope 1,Other_Fuel,Propane,,litres,S1_OF_P_0_LTR,0.00154358,7.209
+Scope 1,Other_Fuel,Propane,,kWh,S1_OF_P_0_KWH,0.0002141,1
+Scope 1,Other_Fuel,Aviation spirit,,tonnes,S1_OF_AS_0_T,3.1936948,13099
+Scope 1,Other_Fuel,Aviation spirit,,litres,S1_OF_AS_0_LTR,0.00233116,9.561
+Scope 1,Other_Fuel,Aviation spirit,,kWh,S1_OF_AS_0_KWH,0.00024382,1
+Scope 1,Other_Fuel,Aviation turbine fuel,,tonnes,S1_OF_ATF_0_T,3.1783652,12838
+Scope 1,Other_Fuel,Aviation turbine fuel,,litres,S1_OF_ATF_0_LTR,0.00254269,10.27
+Scope 1,Other_Fuel,Aviation turbine fuel,,kWh,S1_OF_ATF_0_KWH,0.00024758,1
+Scope 1,Other_Fuel,Diesel (average biofuel blend),,tonnes,S1_OF_DAB_0_T,3.08794462,12651
+Scope 1,Other_Fuel,Diesel (average biofuel blend),,litres,S1_OF_DAB_0_LTR,0.00257082,10.531
+Scope 1,Other_Fuel,Diesel (average biofuel blend),,kWh,S1_OF_DAB_0_KWH,0.00024411,1
+Scope 1,Other_Fuel,Diesel (100% mineral diesel),,tonnes,S1_OF_DM_0_T,3.20391143,12715
+Scope 1,Other_Fuel,Diesel (100% mineral diesel),,litres,S1_OF_DM_0_LTR,0.00266155,10.561
+Scope 1,Other_Fuel,Diesel (100% mineral diesel),,kWh,S1_OF_DM_0_KWH,0.00025199,1
+Scope 1,Other_Fuel,Petrol (average biofuel blend),,tonnes,S1_OF_PAB_0_T,2.77297935,12628
+Scope 1,Other_Fuel,Petrol (average biofuel blend),,litres,S1_OF_PAB_0_LTR,0.00206916,9.423
+Scope 1,Other_Fuel,Petrol (average biofuel blend),,kWh,S1_OF_PAB_0_KWH,0.00021956,1
+Scope 1,Other_Fuel,Petrol (100% mineral petrol),,tonnes,S1_OF_PM_0_T,3.15408213,13056
+Scope 1,Other_Fuel,Petrol (100% mineral petrol),,litres,S1_OF_PM_0_LTR,0.00233984,9.685
+Scope 1,Other_Fuel,Petrol (100% mineral petrol),,kWh,S1_OF_PM_0_KWH,0.00024159,1
+Scope 1,Other_Fuel,Marine gas oil,,tonnes,S1_OF_MGO_0_T,3.24530441,
+Scope 1,Other_Fuel,Marine gas oil,,litres,S1_OF_MGO_0_LTR,0.00277139,
+Scope 1,Other_Fuel,Marine gas oil,,kWh,S1_OF_MGO_0_KWH,0.00025798,1
+Scope 1,Other_Fuel,Marine fuel oil,,tonnes,S1_OF_MFO_0_T,3.15475334,
+Scope 1,Other_Fuel,Marine fuel oil,,litres,S1_OF_MFO_0_LTR,0.00310202,
+Scope 1,Other_Fuel,Marine fuel oil,,kWh,S1_OF_MFO_0_KWH,0.00026197,1
+Scope 1,Vehicles_Distribution Vehicles,Unknown,Energy - Gross CV,kWh,S1_VDV_U_EGCV_KWH,0.000231835,1
+Scope 1,Vehicles_Distribution Vehicles,Unknown,Volume,litres,S1_VDV_U_V_LTR,0.00231999,9.977
+Scope 1,Vehicles_Distribution Vehicles,Unknown,Tonnes,tonnes,S1_VDV_U_T_T,2.930461985,12639.5
+Scope 1,Vehicles_Company Cars,Average car,Hybrid Petrol,litres,S1_VCC_CAR_HYBP_LTR,0.00206916,9.423
+Scope 1,Vehicles_Company Cars,Average car,Hybrid Diesel,litres,S1_VCC_CAR_HYBD_LTR,0.00257082,10.531
+Scope 1,Vehicles_Company Cars,Average car,Hybrid Unknown,litres,S1_VCC_CAR_HYBU_LTR,0.00231999,9.977
+Scope 1,Vehicles_Company Cars,Average car,Diesel,Cost,S1_VCC_CAR_D_GBP,0.00257082,10.531
+Scope 1,Vehicles_Company Cars,Average car,Petrol,Cost,S1_VCC_CAR_P_GBP,0.00206916,9.423
+Scope 1,Vehicles_Company Cars,Average car,Unknown,Cost,S1_VCC_CAR_U_GBP,0.00231999,9.977
+Scope 1,Vehicles_Company Cars,Average car,Hybrid Petrol,Cost,S1_VCC_CAR_HYBP_GBP,0.00206916,9.423
+Scope 1,Vehicles_Company Cars,Average car,Hybrid Diesel,Cost,S1_VCC_CAR_HYBD_GBP,0.00257082,10.531
+Scope 1,Vehicles_Company Cars,Average car,Hybrid Unknown,Cost,S1_VCC_CAR_HYBU_GBP,0.00231999,9.977
+Scope 1,Vehicles_Company Cars,Average Motorbike,Diesel,Cost,S1_VCC_AMB_D_GBP,0.00257082,10.531
+Scope 1,Vehicles_Company Cars,Average Motorbike,Petrol,Cost,S1_VCC_AMB_P_GBP,0.00206916,9.423
+Scope 1,Vehicles_Company Cars,Average Motorbike,Unknown,Cost,S1_VCC_AMB_U_GBP,0.00231999,9.977
+Scope 1,Vehicles_Company Cars,Unknown,Unknown,Cost,S1_VCC_U_U_GBP,0.00231999,9.977
+Scope 1,Vehicles_Distribution Vehicles,Average (up to 3.5 tonnes),Diesel,Cost,S1_VDV_ART6_D_GBP,0.00257082,10.531
+Scope 1,Vehicles_Distribution Vehicles,Average (up to 3.5 tonnes),Petrol,Cost,S1_VDV_ART6_P_GBP,0.00206916,9.423
+Scope 1,Vehicles_Distribution Vehicles,Average (up to 3.5 tonnes),Unknown,Cost,S1_VDV_ART6_U_GBP,0.00231999,9.977
+Scope 1,Vehicles_Distribution Vehicles,Unknown,Diesel,Cost,S1_VDV_U_D_GBP,0.00257082,10.531
+Scope 1,Vehicles_Distribution Vehicles,Unknown,Petrol,Cost,S1_VDV_U_P_GBP,0.00206916,9.423
+Scope 1,Vehicles_Distribution Vehicles,Unknown,Unknown,Cost,S1_VDV_U_U_GBP,0.00231999,9.977
+Scope 1,Vehicles_Other,Unknown,Diesel,Cost,S1_VO_U_D_GBP,0.00257082,10.531
+Scope 1,Vehicles_Other,Unknown,Petrol,Cost,S1_VO_U_P_GBP,0.00206916,9.423
+Scope 1,Vehicles_Other,Unknown,Unknown,Cost,S1_VO_U_U_GBP,0.00231999,9.977
+Scope 3,Vehicles_Grey Fleet,Average car,Diesel,Cost,S3_VGF_CAR_D_GBP,0.00257082,10.531
+Scope 3,Vehicles_Grey Fleet,Average car,Petrol,Cost,S3_VGF_CAR_P_GBP,0.00206916,9.423
+Scope 3,Vehicles_Grey Fleet,Average car,Unknown,Cost,S3_VGF_CAR_U_GBP,0.00231999,9.977
+Scope 3,Vehicles_Grey Fleet,Average car,Hybrid Petrol,Cost,S3_VGF_CAR_HYBP_GBP,0.00206916,9.423
+Scope 3,Vehicles_Grey Fleet,Average car,Hybrid Diesel,Cost,S3_VGF_CAR_HYBD_GBP,0.00257082,10.531
+Scope 3,Vehicles_Grey Fleet,Average car,Hybrid Unknown,Cost,S3_VGF_CAR_HYBU_GBP,0.00231999,9.977
+Scope 3,Vehicles_Grey Fleet,Average Motorbike,Diesel,Cost,S3_VGF_AMB_D_GBP,0.00257082,10.531
+Scope 3,Vehicles_Grey Fleet,Average Motorbike,Petrol,Cost,S3_VGF_AMB_P_GBP,0.00206916,9.423
+Scope 3,Vehicles_Grey Fleet,Average Motorbike,Unknown,Cost,S3_VGF_AMB_U_GBP,0.00231999,9.977
+Scope 3,Vehicles_Grey Fleet,Unknown,Unknown,Cost,S3_VGF_U_U_GBP,0.00231999,9.977
+Scope 3,Vehicles_Grey Fleet,Average (up to 3.5 tonnes),Diesel,Cost,S3_VGF_ART6_D_GBP,0.00257082,10.531
+Scope 3,Vehicles_Grey Fleet,Average (up to 3.5 tonnes),Petrol,Cost,S3_VGF_ART6_P_GBP,0.00206916,9.423
+Scope 3,Vehicles_Grey Fleet,Average (up to 3.5 tonnes),Unknown,Cost,S3_VGF_ART6_U_GBP,0.00231999,9.977
+Scope 1,Other_Refrigerant,Carbon dioxide,,kg,S1_OREF_REF1_0_KG,0.001,
+Scope 1,Other_Refrigerant,Methane,,kg,S1_OREF_REF55_0_KG,0.028,
+Scope 1,Other_Refrigerant,Nitrous oxide,,kg,S1_OREF_REF61_0_KG,0.265,
+Scope 1,Other_Refrigerant,HFC-23,,kg,S1_OREF_REF31_0_KG,12.4,
+Scope 1,Other_Refrigerant,HFC-32,,kg,S1_OREF_REF37_0_KG,0.677,
+Scope 1,Other_Refrigerant,HFC-41,,kg,S1_OREF_REF39_0_KG,0.116,
+Scope 1,Other_Refrigerant,HFC-125,,kg,S1_OREF_REF22_0_KG,3.17,
+Scope 1,Other_Refrigerant,HFC-134,,kg,S1_OREF_REF23_0_KG,1.12,
+Scope 1,Other_Refrigerant,HFC-134a,,kg,S1_OREF_REF24_0_KG,1.3,
+Scope 1,Other_Refrigerant,HFC-143,,kg,S1_OREF_REF25_0_KG,0.328,
+Scope 1,Other_Refrigerant,HFC-143a,,kg,S1_OREF_REF26_0_KG,4.8,
+Scope 1,Other_Refrigerant,HFC-152a,,kg,S1_OREF_REF28_0_KG,0.138,
+Scope 1,Other_Refrigerant,HFC-227ea,,kg,S1_OREF_REF30_0_KG,3.35,
+Scope 1,Other_Refrigerant,HFC-236fa,,kg,S1_OREF_REF34_0_KG,8.06,
+Scope 1,Other_Refrigerant,HFC-245fa,,kg,S1_OREF_REF36_0_KG,0.858,
+Scope 1,Other_Refrigerant,HFC-43-I0mee,,kg,S1_OREF_REF40_0_KG,1.65,
+Scope 1,Other_Refrigerant,Perfluoromethane (PFC-14),,kg,S1_OREF_REF67_0_KG,6.63,
+Scope 1,Other_Refrigerant,Perfluoroethane (PFC-116),,kg,S1_OREF_REF65_0_KG,11.1,
+Scope 1,Other_Refrigerant,Perfluoropropane (PFC-218),,kg,S1_OREF_REF69_0_KG,8.9,
+Scope 1,Other_Refrigerant,Perfluorocyclobutane (PFC-318),,kg,S1_OREF_REF63_0_KG,9.54,
+Scope 1,Other_Refrigerant,Perfluorobutane (PFC-3-1-10),,kg,S1_OREF_REF62_0_KG,9.2,
+Scope 1,Other_Refrigerant,Perfluoropentane (PFC-4-1-12),,kg,S1_OREF_REF68_0_KG,8.55,
+Scope 1,Other_Refrigerant,Perfluorohexane (PFC-5-1-14),,kg,S1_OREF_REF66_0_KG,7.91,
+Scope 1,Other_Refrigerant,PFC-9-1-18,,kg,S1_OREF_REF70_0_KG,7.19,
+Scope 1,Other_Refrigerant,Perfluorocyclopropane,,kg,S1_OREF_REF64_0_KG,9.2,
+Scope 1,Other_Refrigerant,Sulphur hexafluoride (SF6),,kg,S1_OREF_REF88_0_KG,23.5,
+Scope 1,Other_Refrigerant,HFC-152,,kg,S1_OREF_REF27_0_KG,0.016,
+Scope 1,Other_Refrigerant,HFC-161,,kg,S1_OREF_REF29_0_KG,0.004,
+Scope 1,Other_Refrigerant,HFC-236cb,,kg,S1_OREF_REF32_0_KG,1.21,
+Scope 1,Other_Refrigerant,HFC-236ea,,kg,S1_OREF_REF33_0_KG,1.33,
+Scope 1,Other_Refrigerant,HFC-245ca,,kg,S1_OREF_REF35_0_KG,0.716,
+Scope 1,Other_Refrigerant,HFC-365mfc,,kg,S1_OREF_REF38_0_KG,0.804,
+Scope 1,Other_Refrigerant,Nitrogen trifluoride,,kg,S1_OREF_REF60_0_KG,16.1,
+Scope 1,Other_Refrigerant,R401A,,kg,S1_OREF_REF90_0_KG,1.13,
+Scope 1,Other_Refrigerant,R401B,,kg,S1_OREF_REF91_0_KG,1.236,
+Scope 1,Other_Refrigerant,R401C,,kg,S1_OREF_REF92_0_KG,0.876,
+Scope 1,Other_Refrigerant,R402A,,kg,S1_OREF_REF93_0_KG,2.571,
+Scope 1,Other_Refrigerant,R402B,,kg,S1_OREF_REF94_0_KG,2.261,
+Scope 1,Other_Refrigerant,R403A,,kg,S1_OREF_REF75_0_KG,3.1,
+Scope 1,Other_Refrigerant,R403B,,kg,S1_OREF_REF95_0_KG,4.457,
+Scope 1,Other_Refrigerant,R404A,,kg,S1_OREF_REF76_0_KG,3.943,
+Scope 1,Other_Refrigerant,R405A,,kg,S1_OREF_REF96_0_KG,4.821,
+Scope 1,Other_Refrigerant,R406A,,kg,S1_OREF_REF77_0_KG,1.78,
+Scope 1,Other_Refrigerant,R407A,,kg,S1_OREF_REF78_0_KG,1.923,
+Scope 1,Other_Refrigerant,R407B,,kg,S1_OREF_REF97_0_KG,2.547,
+Scope 1,Other_Refrigerant,R407C,,kg,S1_OREF_REF79_0_KG,1.624,
+Scope 1,Other_Refrigerant,R407D,,kg,S1_OREF_REF98_0_KG,1.487,
+Scope 1,Other_Refrigerant,R407E,,kg,S1_OREF_REF99_0_KG,1.425,
+Scope 1,Other_Refrigerant,R407F,,kg,S1_OREF_REF80_0_KG,1.674,
+Scope 1,Other_Refrigerant,R408A,,kg,S1_OREF_REF81_0_KG,3.257,
+Scope 1,Other_Refrigerant,R409A,,kg,S1_OREF_REF82_0_KG,1.485,
+Scope 1,Other_Refrigerant,R409B,,kg,S1_OREF_REF146_0_KG,1.474,
+Scope 1,Other_Refrigerant,R410A,,kg,S1_OREF_REF83_0_KG,1.924,
+Scope 1,Other_Refrigerant,R410B,,kg,S1_OREF_REF100_0_KG,2.048,
+Scope 1,Other_Refrigerant,R411A,,kg,S1_OREF_REF101_0_KG,1.555,
+Scope 1,Other_Refrigerant,R411B,,kg,S1_OREF_REF102_0_KG,1.659,
+Scope 1,Other_Refrigerant,R412A,,kg,S1_OREF_REF103_0_KG,2.172,
+Scope 1,Other_Refrigerant,R413A,,kg,S1_OREF_REF104_0_KG,1.945,
+Scope 1,Other_Refrigerant,R414A,,kg,S1_OREF_REF147_0_KG,1.375,
+Scope 1,Other_Refrigerant,R414B,,kg,S1_OREF_REF148_0_KG,1.274,
+Scope 1,Other_Refrigerant,R415A,,kg,S1_OREF_REF105_0_KG,1.468,
+Scope 1,Other_Refrigerant,R415B,,kg,S1_OREF_REF106_0_KG,0.544,
+Scope 1,Other_Refrigerant,R416A,,kg,S1_OREF_REF107_0_KG,0.975,
+Scope 1,Other_Refrigerant,R417A,,kg,S1_OREF_REF108_0_KG,2.127,
+Scope 1,Other_Refrigerant,R417B,,kg,S1_OREF_REF109_0_KG,2.742,
+Scope 1,Other_Refrigerant,R417C,,kg,S1_OREF_REF110_0_KG,1.643,
+Scope 1,Other_Refrigerant,R418A,,kg,S1_OREF_REF111_0_KG,1.693,
+Scope 1,Other_Refrigerant,R419A,,kg,S1_OREF_REF112_0_KG,2.688,
+Scope 1,Other_Refrigerant,R419B,,kg,S1_OREF_REF113_0_KG,2.161,
+Scope 1,Other_Refrigerant,R420A,,kg,S1_OREF_REF114_0_KG,1.382,
+Scope 1,Other_Refrigerant,R421A,,kg,S1_OREF_REF115_0_KG,2.385,
+Scope 1,Other_Refrigerant,R421B,,kg,S1_OREF_REF116_0_KG,2.89,
+Scope 1,Other_Refrigerant,R422A,,kg,S1_OREF_REF117_0_KG,2.847,
+Scope 1,Other_Refrigerant,R422B,,kg,S1_OREF_REF118_0_KG,2.29,
+Scope 1,Other_Refrigerant,R422C,,kg,S1_OREF_REF119_0_KG,2.794,
+Scope 1,Other_Refrigerant,R422D,,kg,S1_OREF_REF120_0_KG,2.473,
+Scope 1,Other_Refrigerant,R422E,,kg,S1_OREF_REF121_0_KG,2.35,
+Scope 1,Other_Refrigerant,R423A,,kg,S1_OREF_REF122_0_KG,2.274,
+Scope 1,Other_Refrigerant,R424A,,kg,S1_OREF_REF123_0_KG,2.212,
+Scope 1,Other_Refrigerant,R425A,,kg,S1_OREF_REF124_0_KG,1.431,
+Scope 1,Other_Refrigerant,R426A,,kg,S1_OREF_REF125_0_KG,1.371,
+Scope 1,Other_Refrigerant,R427A,,kg,S1_OREF_REF126_0_KG,2.024,
+Scope 1,Other_Refrigerant,R428A,,kg,S1_OREF_REF127_0_KG,3.417,
+Scope 1,Other_Refrigerant,R429A,,kg,S1_OREF_REF128_0_KG,0.0153,
+Scope 1,Other_Refrigerant,R430A,,kg,S1_OREF_REF129_0_KG,0.106,
+Scope 1,Other_Refrigerant,R431A,,kg,S1_OREF_REF130_0_KG,0.04,
+Scope 1,Other_Refrigerant,R432A,,kg,S1_OREF_REF149_0_KG,0.0018,
+Scope 1,Other_Refrigerant,R433A,,kg,S1_OREF_REF150_0_KG,0.00064,
+Scope 1,Other_Refrigerant,R433B,,kg,S1_OREF_REF151_0_KG,0.00016,
+Scope 1,Other_Refrigerant,R433C,,kg,S1_OREF_REF152_0_KG,0.00055,
+Scope 1,Other_Refrigerant,R434A,,kg,S1_OREF_REF131_0_KG,3.076,
+Scope 1,Other_Refrigerant,R435A,,kg,S1_OREF_REF132_0_KG,0.0284,
+Scope 1,Other_Refrigerant,R436A,,kg,S1_OREF_REF153_0_KG,0.00135,
+Scope 1,Other_Refrigerant,R436B,,kg,S1_OREF_REF154_0_KG,0.00147,
+Scope 1,Other_Refrigerant,R437A,,kg,S1_OREF_REF133_0_KG,1.639,
+Scope 1,Other_Refrigerant,R438A,,kg,S1_OREF_REF134_0_KG,2.059,
+Scope 1,Other_Refrigerant,R439A,,kg,S1_OREF_REF135_0_KG,1.828,
+Scope 1,Other_Refrigerant,R440A,,kg,S1_OREF_REF136_0_KG,0.156,
+Scope 1,Other_Refrigerant,R441A,,kg,S1_OREF_REF155_0_KG,0.00023,
+Scope 1,Other_Refrigerant,R442A,,kg,S1_OREF_REF137_0_KG,1.754,
+Scope 1,Other_Refrigerant,R443A,,kg,S1_OREF_REF156_0_KG,0.001,
+Scope 1,Other_Refrigerant,R444A,,kg,S1_OREF_REF138_0_KG,0.089,
+Scope 1,Other_Refrigerant,R445A,,kg,S1_OREF_REF139_0_KG,0.118,
+Scope 1,Other_Refrigerant,R500,,kg,S1_OREF_REF140_0_KG,7.564,
+Scope 1,Other_Refrigerant,R501,,kg,S1_OREF_REF157_0_KG,3.87,
+Scope 1,Other_Refrigerant,R502,,kg,S1_OREF_REF84_0_KG,4.786,
+Scope 1,Other_Refrigerant,R503,,kg,S1_OREF_REF141_0_KG,13.299,
+Scope 1,Other_Refrigerant,R504,,kg,S1_OREF_REF142_0_KG,4.299,
+Scope 1,Other_Refrigerant,R505,,kg,S1_OREF_REF158_0_KG,7.956,
+Scope 1,Other_Refrigerant,R506,,kg,S1_OREF_REF159_0_KG,3.857,
+Scope 1,Other_Refrigerant,R507A,,kg,S1_OREF_REF85_0_KG,3.985,
+Scope 1,Other_Refrigerant,R508A,,kg,S1_OREF_REF143_0_KG,11.607,
+Scope 1,Other_Refrigerant,R508B,,kg,S1_OREF_REF86_0_KG,11.698,
+Scope 1,Other_Refrigerant,R509A,,kg,S1_OREF_REF144_0_KG,5.758,
+Scope 1,Other_Refrigerant,R510A,,kg,S1_OREF_REF160_0_KG,0.00124,
+Scope 1,Other_Refrigerant,R511A,,kg,S1_OREF_REF161_0_KG,0.007,
+Scope 1,Other_Refrigerant,R512A,,kg,S1_OREF_REF145_0_KG,0.196,
+Scope 1,Other_Refrigerant,CFC-11/R11 = trichlorofluoromethane,,kg,S1_OREF_REF3_0_KG,4.66,
+Scope 1,Other_Refrigerant,CFC-12/R12 = dichlorodifluoromethane,,kg,S1_OREF_REF7_0_KG,10.2,
+Scope 1,Other_Refrigerant,CFC-13,,kg,S1_OREF_REF8_0_KG,13.9,
+Scope 1,Other_Refrigerant,CFC-113,,kg,S1_OREF_REF4_0_KG,5.82,
+Scope 1,Other_Refrigerant,CFC-114,,kg,S1_OREF_REF5_0_KG,8.59,
+Scope 1,Other_Refrigerant,CFC-115,,kg,S1_OREF_REF6_0_KG,7.67,
+Scope 1,Other_Refrigerant,Halon-1211,,kg,S1_OREF_REF10_0_KG,1.75,
+Scope 1,Other_Refrigerant,Halon-1301,,kg,S1_OREF_REF11_0_KG,6.29,
+Scope 1,Other_Refrigerant,Halon-2402,,kg,S1_OREF_REF12_0_KG,1.47,
+Scope 1,Other_Refrigerant,Carbon tetrachloride,,kg,S1_OREF_REF2_0_KG,1.73,
+Scope 1,Other_Refrigerant,Methyl bromide,,kg,S1_OREF_REF56_0_KG,0.002,
+Scope 1,Other_Refrigerant,Methyl chloroform,,kg,S1_OREF_REF58_0_KG,0.16,
+Scope 1,Other_Refrigerant,HCFC-22/R22 = chlorodifluoromethane,,kg,S1_OREF_REF18_0_KG,1.76,
+Scope 1,Other_Refrigerant,HCFC-123,,kg,S1_OREF_REF13_0_KG,0.079,
+Scope 1,Other_Refrigerant,HCFC-124,,kg,S1_OREF_REF14_0_KG,0.527,
+Scope 1,Other_Refrigerant,HCFC-141b,,kg,S1_OREF_REF15_0_KG,0.782,
+Scope 1,Other_Refrigerant,HCFC-142b,,kg,S1_OREF_REF16_0_KG,1.98,
+Scope 1,Other_Refrigerant,HCFC-225ca,,kg,S1_OREF_REF19_0_KG,0.127,
+Scope 1,Other_Refrigerant,HCFC-225cb,,kg,S1_OREF_REF20_0_KG,0.525,
+Scope 1,Other_Refrigerant,HCFC-21,,kg,S1_OREF_REF17_0_KG,0.148,
+Scope 1,Other_Refrigerant,HFE-125,,kg,S1_OREF_REF41_0_KG,12.4,
+Scope 1,Other_Refrigerant,HFE-134,,kg,S1_OREF_REF42_0_KG,5.56,
+Scope 1,Other_Refrigerant,HFE-143a,,kg,S1_OREF_REF43_0_KG,0.523,
+Scope 1,Other_Refrigerant,HCFE-235da2,,kg,S1_OREF_REF21_0_KG,0.491,
+Scope 1,Other_Refrigerant,HFE-245cb2,,kg,S1_OREF_REF45_0_KG,0.654,
+Scope 1,Other_Refrigerant,HFE-245fa2,,kg,S1_OREF_REF46_0_KG,0.812,
+Scope 1,Other_Refrigerant,HFE-254cb2,,kg,S1_OREF_REF47_0_KG,0.301,
+Scope 1,Other_Refrigerant,HFE-347mcc3,,kg,S1_OREF_REF49_0_KG,0.53,
+Scope 1,Other_Refrigerant,HFE-347pcf2,,kg,S1_OREF_REF50_0_KG,0.889,
+Scope 1,Other_Refrigerant,HFE-356pcc3,,kg,S1_OREF_REF51_0_KG,0.413,
+Scope 1,Other_Refrigerant,HFE-449sl (HFE-7100),,kg,S1_OREF_REF53_0_KG,0.421,
+Scope 1,Other_Refrigerant,HFE-569sf2 (HFE-7200),,kg,S1_OREF_REF54_0_KG,0.057,
+Scope 1,Other_Refrigerant,HFE-43-10pccc124 (H-Galden1040x),,kg,S1_OREF_REF52_0_KG,2.82,
+Scope 1,Other_Refrigerant,HFE-236ca12 (HG-10),,kg,S1_OREF_REF44_0_KG,5.35,
+Scope 1,Other_Refrigerant,HFE-338pcc13 (HG-01),,kg,S1_OREF_REF48_0_KG,2.91,
+Scope 1,Other_Refrigerant,Trifluoromethyl sulphur pentafluoride,,kg,S1_OREF_REF89_0_KG,17.4,
+Scope 1,Other_Refrigerant,PFPMIE,,kg,S1_OREF_REF71_0_KG,9.71,
+Scope 1,Other_Refrigerant,Dimethylether,,kg,S1_OREF_REF9_0_KG,0.001,
+Scope 1,Other_Refrigerant,Methylene chloride,,kg,S1_OREF_REF59_0_KG,0.009,
+Scope 1,Other_Refrigerant,Methyl chloride,,kg,S1_OREF_REF57_0_KG,0.012,
+Scope 1,Other_Refrigerant,R290 = propane,,kg,S1_OREF_REF74_0_KG,0.00006,
+Scope 1,Other_Refrigerant,R600A = isobutane,,kg,S1_OREF_REF87_0_KG,0.003,
+Scope 1,Other_Refrigerant,R600 = butane,,kg,S1_OREF_REF162_0_KG,0.000006,
+Scope 1,Other_Refrigerant,R601 = pentane,,kg,S1_OREF_REF163_0_KG,0.005,
+Scope 1,Other_Refrigerant,R601A = isopentane,,kg,S1_OREF_REF164_0_KG,0.005,
+Scope 1,Other_Refrigerant,R170 = ethane,,kg,S1_OREF_REF165_0_KG,0.000437,
+Scope 1,Other_Refrigerant,R1270 = propene,,kg,S1_OREF_REF166_0_KG,0.002,
+Scope 1,Other_Refrigerant,R1234yf*,,kg,S1_OREF_REF72_0_KG,0.001,
+Scope 1,Other_Refrigerant,R1234ze*,,kg,S1_OREF_REF73_0_KG,0.001,
+Scope 3,Vehicles_Grey Fleet,Diesel (average biofuel blend),Tonnes,tonnes,S3_VGF_D2_T_T,3.08794462,12651
+Scope 3,Vehicles_Grey Fleet,Diesel (average biofuel blend),Volume,litres,S3_VGF_D2_V_LTR,0.00257082,10.531
+Scope 3,Vehicles_Grey Fleet,Diesel (average biofuel blend),Energy - Net CV,kWh (Net CV),S3_VGF_D2_0_KWHNCV,0.00025953,1.063
+Scope 3,Vehicles_Grey Fleet,Diesel (average biofuel blend),Energy - Gross CV,kWh,S3_VGF_D2_EGCV_KWH,0.00024411,1
+Scope 3,Vehicles_Grey Fleet,Diesel (100% mineral diesel),Tonnes,tonnes,S3_VGF_D1_T_T,3.20391143,12715
+Scope 3,Vehicles_Grey Fleet,Diesel (100% mineral diesel),Volume,litres,S3_VGF_D1_V_LTR,0.00266155,10.561
+Scope 3,Vehicles_Grey Fleet,Diesel (100% mineral diesel),Energy - Net CV,kWh (Net CV),S3_VGF_D1_0_KWHNCV,0.00026808,1.064
+Scope 3,Vehicles_Grey Fleet,Diesel (100% mineral diesel),Energy - Gross CV,kWh,S3_VGF_D1_EGCV_KWH,0.00025199,1
+Scope 3,Vehicles_Grey Fleet,Petrol (average biofuel blend),Tonnes,tonnes,S3_VGF_PABB_T_T,2.77297935,12628
+Scope 3,Vehicles_Grey Fleet,Petrol (average biofuel blend),Volume,litres,S3_VGF_PABB_V_LTR,0.00206916,9.423
+Scope 3,Vehicles_Grey Fleet,Petrol (average biofuel blend),Energy - Net CV,kWh (Net CV),S3_VGF_PABB_0_KWHNCV,0.00023181,1.056
+Scope 3,Vehicles_Grey Fleet,Petrol (average biofuel blend),Energy - Gross CV,kWh,S3_VGF_PABB_EGCV_KWH,0.00021956,1
+Scope 3,Vehicles_Grey Fleet,Petrol (100% mineral petrol),Tonnes,tonnes,S3_VGF_PMP_T_T,3.15408213,13056
+Scope 3,Vehicles_Grey Fleet,Petrol (100% mineral petrol),Volume,litres,S3_VGF_PMP_V_LTR,0.00233984,9.685
+Scope 3,Vehicles_Grey Fleet,Petrol (100% mineral petrol),Energy - Net CV,kWh (Net CV),S3_VGF_PMP_0_KWHNCV,0.00025431,1.053
+Scope 3,Vehicles_Grey Fleet,Petrol (100% mineral petrol),Energy - Gross CV,kWh,S3_VGF_PMP_EGCV_KWH,0.00024159,1
+Scope 3,Vehicles_Grey Fleet,LPG,Volume,litres,S3_VGF_LPG_V_LTR,0.00155713,7.259
+Scope 3,Vehicles_Grey Fleet,Unknown,Energy - Gross CV,kWh,S3_VGF_U_EGCV_KWH,0.000231835,1
+Scope 3,Vehicles_Grey Fleet,Unknown,Volume,litres,S3_VGF_U_V_LTR,0.00231999,9.977
+Scope 3,Vehicles_Grey Fleet,Unknown,Tonnes,tonnes,S3_VGF_U_T_T,2.930461985,12639.5
+Scope 3,Vehicles_Grey Fleet,Small car,Diesel,km,S3_VGF_SC_D_KM,0.0001434,0.58744
+Scope 3,Vehicles_Grey Fleet,Small car,Petrol,km,S3_VGF_SC_P_KM,0.00014308,0.651667
+Scope 3,Vehicles_Grey Fleet,Small car,Hybrid Petrol,km,S3_VGF_SC_HYBP_KM,0.00011413,0.512782
+Scope 3,Vehicles_Grey Fleet,Small car,Hybrid Diesel,km,S3_VGF_SC_HYBD_KM,0.00011413,0.512782
+Scope 3,Vehicles_Grey Fleet,Small car,Hybrid Unknown,km,S3_VGF_SC_HYBU_KM,0.00011413,0.512782
+Scope 3,Vehicles_Grey Fleet,Small car,Unknown,km,S3_VGF_SC_U_KM,0.00014322,0.643483
+Scope 3,Vehicles_Grey Fleet,Small car,Plug-in Hybrid Electric Vehicle Petrol,km,S3_VGF_SC_PHEVP_KM,0.00003008,0.135148
+Scope 3,Vehicles_Grey Fleet,Small car,Plug-in Hybrid Electric Vehicle Diesel,km,S3_VGF_SC_PHEVD_KM,0.00003008,0.135148
+Scope 3,Vehicles_Grey Fleet,Small car,Plug-in Hybrid Electric Vehicle Unknown,km,S3_VGF_SC_PHEVU_KM,0.00003008,0.135148
+Scope 3,Vehicles_Grey Fleet,Small car,Diesel,miles,S3_VGF_SC_D_MILE,0.00023078,0.945393
+Scope 3,Vehicles_Grey Fleet,Small car,Petrol,miles,S3_VGF_SC_P_MILE,0.00023027,1.048779
+Scope 3,Vehicles_Grey Fleet,Small car,Hybrid Petrol,miles,S3_VGF_SC_HYBP_MILE,0.00018368,0.825268
+Scope 3,Vehicles_Grey Fleet,Small car,Hybrid Diesel,miles,S3_VGF_SC_HYBD_MILE,0.00018368,0.825268
+Scope 3,Vehicles_Grey Fleet,Small car,Hybrid Unknown,miles,S3_VGF_SC_HYBU_MILE,0.00018368,0.825268
+Scope 3,Vehicles_Grey Fleet,Small car,Unknown,miles,S3_VGF_SC_U_MILE,0.00023049,1.035584
+Scope 3,Vehicles_Grey Fleet,Small car,Plug-in Hybrid Electric Vehicle Petrol,miles,S3_VGF_SC_PHEVP_MILE,0.00004841,0.217505
+Scope 3,Vehicles_Grey Fleet,Small car,Plug-in Hybrid Electric Vehicle Diesel,miles,S3_VGF_SC_PHEVD_MILE,0.00004841,0.217505
+Scope 3,Vehicles_Grey Fleet,Small car,Plug-in Hybrid Electric Vehicle Unknown,miles,S3_VGF_SC_PHEVU_MILE,0.00004841,0.217505
+Scope 3,Vehicles_Grey Fleet,Medium car,Diesel,km,S3_VGF_MC_D_KM,0.00017174,0.703535
+Scope 3,Vehicles_Grey Fleet,Medium car,Petrol,km,S3_VGF_MC_P_KM,0.00017474,0.795864
+Scope 3,Vehicles_Grey Fleet,Medium car,Hybrid Petrol,km,S3_VGF_MC_HYBP_KM,0.00011724,0.526756
+Scope 3,Vehicles_Grey Fleet,Medium car,Hybrid Diesel,km,S3_VGF_MC_HYBD_KM,0.00011724,0.526756
+Scope 3,Vehicles_Grey Fleet,Medium car,Hybrid Unknown,km,S3_VGF_MC_HYBU_KM,0.00011724,0.526756
+Scope 3,Vehicles_Grey Fleet,Medium car,CNG,km,S3_VGF_MC_CNG_KM,0.00015504,0.847398
+Scope 3,Vehicles_Grey Fleet,Medium car,LPG,km,S3_VGF_MC_LPG_KM,0.00017427,0.812448
+Scope 3,Vehicles_Grey Fleet,Medium car,Unknown,km,S3_VGF_MC_U_KM,0.00017322,0.778272
+Scope 3,Vehicles_Grey Fleet,Medium car,Plug-in Hybrid Electric Vehicle Petrol,km,S3_VGF_MC_PHEVP_KM,0.00007789,0.349957
+Scope 3,Vehicles_Grey Fleet,Medium car,Plug-in Hybrid Electric Vehicle Diesel,km,S3_VGF_MC_PHEVD_KM,0.00007789,0.349957
+Scope 3,Vehicles_Grey Fleet,Medium car,Plug-in Hybrid Electric Vehicle Unknown,km,S3_VGF_MC_PHEVU_KM,0.00007789,0.349957
+Scope 3,Vehicles_Grey Fleet,Medium car,Diesel,miles,S3_VGF_MC_D_MILE,0.00027639,1.132235
+Scope 3,Vehicles_Grey Fleet,Medium car,Petrol,miles,S3_VGF_MC_P_MILE,0.00028121,1.280789
+Scope 3,Vehicles_Grey Fleet,Medium car,Hybrid Petrol,miles,S3_VGF_MC_HYBP_MILE,0.00018869,0.847778
+Scope 3,Vehicles_Grey Fleet,Medium car,Hybrid Diesel,miles,S3_VGF_MC_HYBD_MILE,0.00018869,0.847778
+Scope 3,Vehicles_Grey Fleet,Medium car,Hybrid Unknown,miles,S3_VGF_MC_HYBU_MILE,0.00018869,0.847778
+Scope 3,Vehicles_Grey Fleet,Medium car,CNG,miles,S3_VGF_MC_CNG_MILE,0.00024952,1.363795
+Scope 3,Vehicles_Grey Fleet,Medium car,LPG,miles,S3_VGF_MC_LPG_MILE,0.00028046,1.307506
+Scope 3,Vehicles_Grey Fleet,Medium car,Unknown,miles,S3_VGF_MC_U_MILE,0.00027877,1.252505
+Scope 3,Vehicles_Grey Fleet,Medium car,Plug-in Hybrid Electric Vehicle Petrol,miles,S3_VGF_MC_PHEVP_MILE,0.00012536,0.563239
+Scope 3,Vehicles_Grey Fleet,Medium car,Plug-in Hybrid Electric Vehicle Diesel,miles,S3_VGF_MC_PHEVD_MILE,0.00012536,0.563239
+Scope 3,Vehicles_Grey Fleet,Medium car,Plug-in Hybrid Electric Vehicle Unknown,miles,S3_VGF_MC_PHEVU_MILE,0.00012536,0.563239
+Scope 3,Vehicles_Grey Fleet,Large car,Diesel,km,S3_VGF_LC_D_KM,0.00021007,0.860555
+Scope 3,Vehicles_Grey Fleet,Large car,Petrol,km,S3_VGF_LC_P_KM,0.00026828,1.221898
+Scope 3,Vehicles_Grey Fleet,Large car,Hybrid Petrol,km,S3_VGF_LC_HYBP_KM,0.0001565,0.70315
+Scope 3,Vehicles_Grey Fleet,Large car,Hybrid Diesel,km,S3_VGF_LC_HYBD_KM,0.0001565,0.70315
+Scope 3,Vehicles_Grey Fleet,Large car,Hybrid Unknown,km,S3_VGF_LC_HYBU_KM,0.0001565,0.70315
+Scope 3,Vehicles_Grey Fleet,Large car,CNG,km,S3_VGF_LC_CNG_KM,0.00023722,1.296568
+Scope 3,Vehicles_Grey Fleet,Large car,LPG,km,S3_VGF_LC_LPG_KM,0.00026771,1.248065
+Scope 3,Vehicles_Grey Fleet,Large car,Unknown,km,S3_VGF_LC_U_KM,0.00022678,1.018915
+Scope 3,Vehicles_Grey Fleet,Large car,Plug-in Hybrid Electric Vehicle Petrol,km,S3_VGF_LC_PHEVP_KM,0.00010033,0.45078
+Scope 3,Vehicles_Grey Fleet,Large car,Plug-in Hybrid Electric Vehicle Diesel,km,S3_VGF_LC_PHEVD_KM,0.00010033,0.45078
+Scope 3,Vehicles_Grey Fleet,Large car,Plug-in Hybrid Electric Vehicle Unknown,km,S3_VGF_LC_PHEVU_KM,0.00010033,0.45078
+Scope 3,Vehicles_Grey Fleet,Large car,Diesel,miles,S3_VGF_LC_D_MILE,0.00033808,1.384949
+Scope 3,Vehicles_Grey Fleet,Large car,Petrol,miles,S3_VGF_LC_P_MILE,0.00043175,1.966433
+Scope 3,Vehicles_Grey Fleet,Large car,Hybrid Petrol,miles,S3_VGF_LC_HYBP_MILE,0.00025184,1.131509
+Scope 3,Vehicles_Grey Fleet,Large car,Hybrid Diesel,miles,S3_VGF_LC_HYBD_MILE,0.00025184,1.131509
+Scope 3,Vehicles_Grey Fleet,Large car,Hybrid Unknown,miles,S3_VGF_LC_HYBU_MILE,0.00025184,1.131509
+Scope 3,Vehicles_Grey Fleet,Large car,CNG,miles,S3_VGF_LC_CNG_MILE,0.00038177,2.086631
+Scope 3,Vehicles_Grey Fleet,Large car,LPG,miles,S3_VGF_LC_LPG_MILE,0.00043082,2.008485
+Scope 3,Vehicles_Grey Fleet,Large car,Unknown,miles,S3_VGF_LC_U_MILE,0.00036495,1.639709
+Scope 3,Vehicles_Grey Fleet,Large car,Plug-in Hybrid Electric Vehicle Petrol,miles,S3_VGF_LC_PHEVP_MILE,0.00016146,0.725435
+Scope 3,Vehicles_Grey Fleet,Large car,Plug-in Hybrid Electric Vehicle Diesel,miles,S3_VGF_LC_PHEVD_MILE,0.00016146,0.725435
+Scope 3,Vehicles_Grey Fleet,Large car,Plug-in Hybrid Electric Vehicle Unknown,miles,S3_VGF_LC_PHEVU_MILE,0.00016146,0.725435
+Scope 3,Vehicles_Grey Fleet,Average car,Diesel,km,S3_VGF_CAR_D_KM,0.00017304,0.708861
+Scope 3,Vehicles_Grey Fleet,Average car,Petrol,km,S3_VGF_CAR_P_KM,0.00016272,0.741119
+Scope 3,Vehicles_Grey Fleet,Average car,Hybrid Petrol,km,S3_VGF_CAR_HYBP_KM,0.00012825,0.576223
+Scope 3,Vehicles_Grey Fleet,Average car,Hybrid Diesel,km,S3_VGF_CAR_HYBD_KM,0.00012825,0.576223
+Scope 3,Vehicles_Grey Fleet,Average car,Hybrid Unknown,km,S3_VGF_CAR_HYBU_KM,0.00012825,0.576223
+Scope 3,Vehicles_Grey Fleet,Average car,CNG,km,S3_VGF_CAR_CNG_KM,0.00017414,0.951793
+Scope 3,Vehicles_Grey Fleet,Average car,LPG,km,S3_VGF_CAR_LPG_KM,0.00019599,0.913706
+Scope 3,Vehicles_Grey Fleet,Average car,Unknown,km,S3_VGF_CAR_U_KM,0.00016725,0.751449
+Scope 3,Vehicles_Grey Fleet,Average car,Plug-in Hybrid Electric Vehicle Petrol,km,S3_VGF_CAR_PHEVP_KM,0.00009167,0.41187
+Scope 3,Vehicles_Grey Fleet,Average car,Plug-in Hybrid Electric Vehicle Diesel,km,S3_VGF_CAR_PHEVD_KM,0.00009167,0.41187
+Scope 3,Vehicles_Grey Fleet,Average car,Plug-in Hybrid Electric Vehicle Unknown,km,S3_VGF_CAR_PHEVU_KM,0.00009167,0.41187
+Scope 3,Vehicles_Grey Fleet,Average car,Diesel,miles,S3_VGF_CAR_D_MILE,0.00027849,1.140838
+Scope 3,Vehicles_Grey Fleet,Average car,Petrol,miles,S3_VGF_CAR_P_MILE,0.00026187,1.192704
+Scope 3,Vehicles_Grey Fleet,Average car,Hybrid Petrol,miles,S3_VGF_CAR_HYBP_MILE,0.00020639,0.927304
+Scope 3,Vehicles_Grey Fleet,Average car,Hybrid Diesel,miles,S3_VGF_CAR_HYBD_MILE,0.00020639,0.927304
+Scope 3,Vehicles_Grey Fleet,Average car,Hybrid Unknown,miles,S3_VGF_CAR_HYBU_MILE,0.00020639,0.927304
+Scope 3,Vehicles_Grey Fleet,Average car,CNG,miles,S3_VGF_CAR_CNG_MILE,0.00028025,1.531756
+Scope 3,Vehicles_Grey Fleet,Average car,LPG,miles,S3_VGF_CAR_LPG_MILE,0.00031541,1.470443
+Scope 3,Vehicles_Grey Fleet,Average car,Unknown,miles,S3_VGF_CAR_U_MILE,0.00026915,1.209282
+Scope 3,Vehicles_Grey Fleet,Average car,Plug-in Hybrid Electric Vehicle Petrol,miles,S3_VGF_CAR_PHEVP_MILE,0.00014751,0.662758
+Scope 3,Vehicles_Grey Fleet,Average car,Plug-in Hybrid Electric Vehicle Diesel,miles,S3_VGF_CAR_PHEVD_MILE,0.00014751,0.662758
+Scope 3,Vehicles_Grey Fleet,Average car,Plug-in Hybrid Electric Vehicle Unknown,miles,S3_VGF_CAR_PHEVU_MILE,0.00014751,0.662758
+Scope 3,Vehicles_Grey Fleet,Small Motorbike,Small Motorbike Petrol,km,S3_VGF_SMB_SMBP_KM,0.00008319,0.378894
+Scope 3,Vehicles_Grey Fleet,Small Motorbike,Small Motorbike Diesel,km,S3_VGF_SMB_SMBD_KM,0.00008319,0.378894
+Scope 3,Vehicles_Grey Fleet,Small Motorbike,Small Motorbike Unknown,km,S3_VGF_SMB_SMBU_KM,0.00008319,0.378894
+Scope 3,Vehicles_Grey Fleet,Small Motorbike,Small Motorbike Petrol,miles,S3_VGF_SMB_SMBP_MILE,0.00013389,0.609811
+Scope 3,Vehicles_Grey Fleet,Small Motorbike,Small Motorbike Diesel,miles,S3_VGF_SMB_SMBD_MILE,0.00013389,0.609811
+Scope 3,Vehicles_Grey Fleet,Small Motorbike,Small Motorbike Unknown,miles,S3_VGF_SMB_SMBU_MILE,0.00013389,0.609811
+Scope 3,Vehicles_Grey Fleet,Medium Motorbike,Medium Motorbike Petrol,km,S3_VGF_MMB_MMBP_KM,0.00010107,0.46033
+Scope 3,Vehicles_Grey Fleet,Medium Motorbike,Medium Motorbike Diesel,km,S3_VGF_MMB_MMBD_KM,0.00010107,0.46033
+Scope 3,Vehicles_Grey Fleet,Medium Motorbike,Medium Motorbike Unknown,km,S3_VGF_MMB_MMBU_KM,0.00010107,0.46033
+Scope 3,Vehicles_Grey Fleet,Medium Motorbike,Medium Motorbike Petrol,miles,S3_VGF_MMB_MMBP_MILE,0.00016265,0.7408
+Scope 3,Vehicles_Grey Fleet,Medium Motorbike,Medium Motorbike Diesel,miles,S3_VGF_MMB_MMBD_MILE,0.00016265,0.7408
+Scope 3,Vehicles_Grey Fleet,Medium Motorbike,Medium Motorbike Unknown,miles,S3_VGF_MMB_MMBU_MILE,0.00016265,0.7408
+Scope 3,Vehicles_Grey Fleet,Large Motorbike,Large Motorbike Petrol,km,S3_VGF_LMB_LMBP_KM,0.00013252,0.603571
+Scope 3,Vehicles_Grey Fleet,Large Motorbike,Large Motorbike Diesel,km,S3_VGF_LMB_LMBD_KM,0.00013252,0.603571
+Scope 3,Vehicles_Grey Fleet,Large Motorbike,Large Motorbike Unknown,km,S3_VGF_LMB_LMBU_KM,0.00013252,0.603571
+Scope 3,Vehicles_Grey Fleet,Large Motorbike,Large Motorbike Petrol,miles,S3_VGF_LMB_LMBP_MILE,0.00021326,0.971306
+Scope 3,Vehicles_Grey Fleet,Large Motorbike,Large Motorbike Diesel,miles,S3_VGF_LMB_LMBD_MILE,0.00021326,0.971306
+Scope 3,Vehicles_Grey Fleet,Large Motorbike,Large Motorbike Unknown,miles,S3_VGF_LMB_LMBU_MILE,0.00021326,0.971306
+Scope 3,Vehicles_Grey Fleet,Average Motorbike,Average Motorbike Petrol,km,S3_VGF_AMB_AMBP_KM,0.00011367,0.517717
+Scope 3,Vehicles_Grey Fleet,Average Motorbike,Average Motorbike Diesel,km,S3_VGF_AMB_AMBD_KM,0.00011367,0.517717
+Scope 3,Vehicles_Grey Fleet,Average Motorbike,Average Motorbike Unknown,km,S3_VGF_AMB_AMBU_KM,0.00011367,0.517717
+Scope 3,Vehicles_Grey Fleet,Average Motorbike,Average Motorbike Petrol,miles,S3_VGF_AMB_AMBP_MILE,0.00018293,0.833166
+Scope 3,Vehicles_Grey Fleet,Average Motorbike,Average Motorbike Diesel,miles,S3_VGF_AMB_AMBD_MILE,0.00018293,0.833166
+Scope 3,Vehicles_Grey Fleet,Average Motorbike,Average Motorbike Unknown,miles,S3_VGF_AMB_AMBU_MILE,0.00018293,0.833166
+Scope 3,Vehicles_Grey Fleet,Class I (up to 1.305 tonnes),Diesel,km,S3_VGF_CI_D_KM,0.00015738,0.644709
+Scope 3,Vehicles_Grey Fleet,Class I (up to 1.305 tonnes),Petrol,km,S3_VGF_CI_P_KM,0.00020188,0.919475
+Scope 3,Vehicles_Grey Fleet,Class I (up to 1.305 tonnes),Diesel,miles,S3_VGF_CI_D_MILE,0.00025329,1.037606
+Scope 3,Vehicles_Grey Fleet,Class I (up to 1.305 tonnes),Petrol,miles,S3_VGF_CI_P_MILE,0.0003249,1.479778
+Scope 3,Vehicles_Grey Fleet,Class II (1.305 to 1.74 tonnes),Diesel,km,S3_VGF_CII_D_KM,0.0001926,0.788989
+Scope 3,Vehicles_Grey Fleet,Class II (1.305 to 1.74 tonnes),Petrol,km,S3_VGF_CII_P_KM,0.00020874,0.95072
+Scope 3,Vehicles_Grey Fleet,Class II (1.305 to 1.74 tonnes),Diesel,miles,S3_VGF_CII_D_MILE,0.00030996,1.269755
+Scope 3,Vehicles_Grey Fleet,Class II (1.305 to 1.74 tonnes),Petrol,miles,S3_VGF_CII_P_MILE,0.00033594,1.53006
+Scope 3,Vehicles_Grey Fleet,Class III (1.74 to 3.5 tonnes),Diesel,km,S3_VGF_CIII_D_KM,0.00027878,1.142026
+Scope 3,Vehicles_Grey Fleet,Class III (1.74 to 3.5 tonnes),Petrol,km,S3_VGF_CIII_P_KM,0.00033845,1.541492
+Scope 3,Vehicles_Grey Fleet,Class III (1.74 to 3.5 tonnes),Plug-in Hybrid Electric Vehicle Unknown,km,S3_VGF_CIII_PHEVU_KM,0.00013055,0.586557
+Scope 3,Vehicles_Grey Fleet,Class III (1.74 to 3.5 tonnes),Diesel,miles,S3_VGF_CIII_D_MILE,0.00044866,1.837942
+Scope 3,Vehicles_Grey Fleet,Class III (1.74 to 3.5 tonnes),Petrol,miles,S3_VGF_CIII_P_MILE,0.00054468,2.48078
+Scope 3,Vehicles_Grey Fleet,Class III (1.74 to 3.5 tonnes),Plug-in Hybrid Electric Vehicle Unknown,miles,S3_VGF_CIII_PHEVU_MILE,0.0002101,0.943973
+Scope 3,Vehicles_Grey Fleet,Average (up to 3.5 tonnes),Diesel,km,S3_VGF_ART6_D_KM,0.00025561,1.04711
+Scope 3,Vehicles_Grey Fleet,Average (up to 3.5 tonnes),Petrol,km,S3_VGF_ART6_P_KM,0.00021335,0.971716
+Scope 3,Vehicles_Grey Fleet,Average (up to 3.5 tonnes),CNG,km,S3_VGF_ART6_CNG_KM,0.00025113,1.372595
+Scope 3,Vehicles_Grey Fleet,Average (up to 3.5 tonnes),LPG,km,S3_VGF_ART6_LPG_KM,0.0002761,1.287179
+Scope 3,Vehicles_Grey Fleet,Average (up to 3.5 tonnes),Unknown,km,S3_VGF_ART6_U_KM,0.0002543,1.142562
+Scope 3,Vehicles_Grey Fleet,Average (up to 3.5 tonnes),Plug-in Hybrid Electric Vehicle Unknown,km,S3_VGF_ART6_PHEVU_KM,0.00013055,0.586557
+Scope 3,Vehicles_Grey Fleet,Average (up to 3.5 tonnes),Diesel,miles,S3_VGF_ART6_D_MILE,0.00041138,1.685224
+Scope 3,Vehicles_Grey Fleet,Average (up to 3.5 tonnes),Petrol,miles,S3_VGF_ART6_P_MILE,0.00034336,1.563855
+Scope 3,Vehicles_Grey Fleet,Average (up to 3.5 tonnes),CNG,miles,S3_VGF_ART6_CNG_MILE,0.00040415,2.208953
+Scope 3,Vehicles_Grey Fleet,Average (up to 3.5 tonnes),LPG,miles,S3_VGF_ART6_LPG_MILE,0.00044433,2.071469
+Scope 3,Vehicles_Grey Fleet,Average (up to 3.5 tonnes),Unknown,miles,S3_VGF_ART6_U_MILE,0.00040926,1.838792
+Scope 3,Vehicles_Grey Fleet,Average (up to 3.5 tonnes),Plug-in Hybrid Electric Vehicle Unknown,miles,S3_VGF_ART6_PHEVU_MILE,0.0002101,0.943973
+Scope 3,Vehicles_Grey Fleet,Small car,Plug-in Hybrid Electric Vehicle Electricity,km,S3_VGF_SC_PHEVE_KM,0.00002408,0.108191
+Scope 3,Vehicles_Grey Fleet,Small car,Battery Electric Vehicle,km,S3_VGF_SC_BEV_KM,0.00003339,0.188644
+Scope 3,Vehicles_Grey Fleet,Small car,Plug-in Hybrid Electric Vehicle Electricity,miles,S3_VGF_SC_PHEVE_MILE,0.00003877,0.174192
+Scope 3,Vehicles_Grey Fleet,Small car,Battery Electric Vehicle,miles,S3_VGF_SC_BEV_MILE,0.00005372,0.303503
+Scope 3,Vehicles_Grey Fleet,Medium car,Plug-in Hybrid Electric Vehicle Electricity,km,S3_VGF_MC_PHEVE_KM,0.00000931,0.04183
+Scope 3,Vehicles_Grey Fleet,Medium car,Battery Electric Vehicle,km,S3_VGF_MC_BEV_KM,0.00003513,0.198475
+Scope 3,Vehicles_Grey Fleet,Medium car,Plug-in Hybrid Electric Vehicle Electricity,miles,S3_VGF_MC_PHEVE_MILE,0.00001499,0.06735
+Scope 3,Vehicles_Grey Fleet,Medium car,Battery Electric Vehicle,miles,S3_VGF_MC_BEV_MILE,0.00005654,0.319435
+Scope 3,Vehicles_Grey Fleet,Large car,Plug-in Hybrid Electric Vehicle Electricity,km,S3_VGF_LC_PHEVE_KM,0.00001266,0.056881
+Scope 3,Vehicles_Grey Fleet,Large car,Battery Electric Vehicle,km,S3_VGF_LC_BEV_KM,0.00003807,0.215085
+Scope 3,Vehicles_Grey Fleet,Large car,Plug-in Hybrid Electric Vehicle Electricity,miles,S3_VGF_LC_PHEVE_MILE,0.00002037,0.091522
+Scope 3,Vehicles_Grey Fleet,Large car,Battery Electric Vehicle,miles,S3_VGF_LC_BEV_MILE,0.00006127,0.346158
+Scope 3,Vehicles_Grey Fleet,Average car,Plug-in Hybrid Electric Vehicle Electricity,km,S3_VGF_CAR_PHEVE_KM,0.00001171,0.052613
+Scope 3,Vehicles_Grey Fleet,Average car,Battery Electric Vehicle,km,S3_VGF_CAR_BEV_KM,0.00003663,0.206949
+Scope 3,Vehicles_Grey Fleet,Average car,Plug-in Hybrid Electric Vehicle Electricity,miles,S3_VGF_CAR_PHEVE_MILE,0.00001885,0.084692
+Scope 3,Vehicles_Grey Fleet,Average car,Battery Electric Vehicle,miles,S3_VGF_CAR_BEV_MILE,0.00005894,0.332994
+Scope 3,Vehicles_Grey Fleet,Class I (up to 1.305 tonnes),Battery Electric Vehicle,tonne.km,S3_VGF_CI_BEV_TKM,0.00011293,0.638023
+Scope 3,Vehicles_Grey Fleet,Class I (up to 1.305 tonnes),Battery Electric Vehicle,km,S3_VGF_CI_BEV_KM,0.00003438,0.194237
+Scope 3,Vehicles_Grey Fleet,Class I (up to 1.305 tonnes),Battery Electric Vehicle,miles,S3_VGF_CI_BEV_MILE,0.00005534,0.312655
+Scope 3,Vehicles_Grey Fleet,Class II (1.305 to 1.74 tonnes),Battery Electric Vehicle,tonne.km,S3_VGF_CII_BEV_TKM,0.00022553,1.274181
+Scope 3,Vehicles_Grey Fleet,Class II (1.305 to 1.74 tonnes),Battery Electric Vehicle,km,S3_VGF_CII_BEV_KM,0.00005229,0.295424
+Scope 3,Vehicles_Grey Fleet,Class II (1.305 to 1.74 tonnes),Battery Electric Vehicle,miles,S3_VGF_CII_BEV_MILE,0.00008415,0.475424
+Scope 3,Vehicles_Grey Fleet,Class III (1.74 to 3.5 tonnes),Plug-in Hybrid Electric Vehicle Electricity,tonne.km,S3_VGF_CIII_PHEVE_TKM,0.00003527,0.158467
+Scope 3,Vehicles_Grey Fleet,Class III (1.74 to 3.5 tonnes),Battery Electric Vehicle,tonne.km,S3_VGF_CIII_BEV_TKM,0.00018574,1.049379
+Scope 3,Vehicles_Grey Fleet,Class III (1.74 to 3.5 tonnes),Plug-in Hybrid Electric Vehicle Electricity,km,S3_VGF_CIII_PHEVE_KM,0.00001392,0.062542
+Scope 3,Vehicles_Grey Fleet,Class III (1.74 to 3.5 tonnes),Battery Electric Vehicle,km,S3_VGF_CIII_BEV_KM,0.00006887,0.389096
+Scope 3,Vehicles_Grey Fleet,Class III (1.74 to 3.5 tonnes),Plug-in Hybrid Electric Vehicle Electricity,miles,S3_VGF_CIII_PHEVE_MILE,0.0000224,0.100642
+Scope 3,Vehicles_Grey Fleet,Class III (1.74 to 3.5 tonnes),Battery Electric Vehicle,miles,S3_VGF_CIII_BEV_MILE,0.00011085,0.626271
+Scope 3,Vehicles_Grey Fleet,Average (up to 3.5 tonnes),Plug-in Hybrid Electric Vehicle Electricity,tonne.km,S3_VGF_ART6_PHEVE_TKM,0.00003527,0.158467
+Scope 3,Vehicles_Grey Fleet,Average (up to 3.5 tonnes),Battery Electric Vehicle,tonne.km,S3_VGF_ART6_BEV_TKM,0.00019907,1.124689
+Scope 3,Vehicles_Grey Fleet,Average (up to 3.5 tonnes),Plug-in Hybrid Electric Vehicle Electricity,km,S3_VGF_ART6_PHEVE_KM,0.00001392,0.062542
+Scope 3,Vehicles_Grey Fleet,Average (up to 3.5 tonnes),Battery Electric Vehicle,km,S3_VGF_ART6_BEV_KM,0.00006315,0.35678
+Scope 3,Vehicles_Grey Fleet,Average (up to 3.5 tonnes),Plug-in Hybrid Electric Vehicle Electricity,miles,S3_VGF_ART6_PHEVE_MILE,0.0000224,0.100642
+Scope 3,Vehicles_Grey Fleet,Average (up to 3.5 tonnes),Battery Electric Vehicle,miles,S3_VGF_ART6_BEV_MILE,0.00010162,0.574124
+Scope 3,Vehicles_Grey Fleet,CNG,Volume,litres,S3_VGF_CNG_V_LTR,0.0004507,2.464
+Scope 3,Vehicles_Grey Fleet,Average car,Hybrid Petrol,litres,S3_VGF_CAR_HYBP_LTR,0.00206916,9.423
+Scope 3,Vehicles_Grey Fleet,Average car,Hybrid Diesel,litres,S3_VGF_CAR_HYBD_LTR,0.00257082,10.531
+Scope 3,Vehicles_Grey Fleet,Average car,Hybrid Unknown,litres,S3_VGF_CAR_HYBU_LTR,0.00231999,9.977
+Scope 3,Vehicles_Grey Fleet,Electricity: UK,,kWh,S3_VGF_EUK_0_KWH,0.000177,1
+Scope 2,Cooling,Cold Water,,kWh,S2_C_CW_0_KWH,0.000104,1

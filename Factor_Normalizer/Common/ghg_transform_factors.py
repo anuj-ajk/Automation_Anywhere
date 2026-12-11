@@ -37,6 +37,8 @@ from lookup_ref_config import (
     MOTORBIKE_LEVEL3_TO_CATNAME, MOTORBIKE_SUBCAT_VARIANTS,
     HGV_CATNAME_MAP, HGV_LADEN_TO_SUBCAT, EV_COLTEXT_TO_SUBCAT, EV_CARS_BY_SIZE,
     REFRIGERANT_SOURCE_LEVEL2, ELECTRIC_VEHICLE_CAT, HGV_LEV2_CAT, OTHER_VEHICLE_FUELS,
+    COVERAGE_IGNORE_LEVEL1, COVERAGE_IGNORE_LEVEL2, COVERAGE_IGNORE_LEVEL3,
+    COVERAGE_IGNORE_COLUMN_TEXT,
     BIOFUEL_CATNAME_ABBREV, BIOFUEL_GROUP, CATNAME_ABBREV_BY_GROUP, KWH_PER_GJ,
     VAN_CLASS_COLTEXT_TO_SUBCAT, OTHER_FUEL_EXTRA_ABBREV, OTHER_FUEL_EXTRA_UOMS,
 )
@@ -50,6 +52,53 @@ CONFIG = {
 
 
 # HELPER FUNCTIONS FOR ROW TRACKING & VALIDATION
+
+class SourceRowTracker(pd.DataFrame):
+    """
+    DataFrame that records which rows each block selects with a boolean mask
+    (src[mask]), so rows no block picked up can be reported after assembly.
+    Results of selections are plain DataFrames, so only `src` itself is tracked.
+    """
+    _metadata = ["_used_rows"]
+
+    @property
+    def _constructor(self):
+        return pd.DataFrame
+
+    @classmethod
+    def track(cls, df):
+        tracked = cls(df)
+        object.__setattr__(tracked, "_used_rows", set())
+        return tracked
+
+    def __getitem__(self, key):
+        if isinstance(key, pd.Series) and key.dtype == bool:
+            self._used_rows.update(key.index[key.to_numpy()].tolist())
+        return super().__getitem__(key)
+
+    def unused_rows(self):
+        return pd.DataFrame(self[~self.index.isin(self._used_rows)])
+
+
+def find_unmapped_rows(tracked_src):
+    """
+    Return the source rows (Status == Include) that no block selected and that
+    are not deliberately excluded in lookup_ref_config.COVERAGE_IGNORE_*.
+    These are usually new or renamed fuels, refrigerants or vehicle types.
+    """
+    unused = tracked_src.unused_rows()
+    l1 = unused["Level 1"].astype(str).str.strip()
+    l2 = unused["Level 2"].astype(str).str.strip()
+    l3 = unused["Level 3"].astype(str).str.strip()
+    ct = unused["Column Text"].astype(str).str.strip()
+    ignored = (
+        l1.isin(COVERAGE_IGNORE_LEVEL1)
+        | pd.Series(list(zip(l1, l2)), index=unused.index).isin(COVERAGE_IGNORE_LEVEL2)
+        | pd.Series(list(zip(l1, l2, l3)), index=unused.index).isin(COVERAGE_IGNORE_LEVEL3)
+        | pd.Series(list(zip(l1, ct)), index=unused.index).isin(COVERAGE_IGNORE_COLUMN_TEXT)
+    )
+    return unused[~ignored]
+
 
 def validate_category_coverage(source_df, category_col, excluded_list, block_name):
     """
@@ -880,6 +929,8 @@ def transform_ghg_factors(input_dict: dict) -> str:
         src["Units"] = src["UOM"].map(UOM_MAP).fillna(src["UOM"])
         metadata["steps_completed"].append("Normalize UOM")
 
+        src = SourceRowTracker.track(src)
+
         # ===========================================================================
         # STEP 6: ASSEMBLE ALL BLOCKS
         # ===========================================================================
@@ -1068,6 +1119,26 @@ def transform_ghg_factors(input_dict: dict) -> str:
 
         metadata["steps_completed"].append("Build all category blocks")
 
+        # Source rows no block picked up (new or renamed fuels, refrigerants, vehicles)
+        unmapped = find_unmapped_rows(src)
+        unmapped_summary = (
+            unmapped.groupby(["Level 1", "Level 2", "Level 3"], dropna=False)
+            .size().reset_index(name="rows")
+            .astype({"Level 1": str, "Level 2": str, "Level 3": str})
+            .to_dict("records")
+        )
+        metadata["row_counts"]["unmapped_source_rows"] = len(unmapped)
+        metadata["unmapped_source_rows"] = unmapped_summary
+        if len(unmapped):
+            metadata["warnings"].append(
+                f"{len(unmapped)} source rows ({len(unmapped_summary)} Level 1/2/3 groups) were not "
+                f"mapped to any output block; map them or add them to COVERAGE_IGNORE_* in "
+                f"lookup_ref_config.py. See metadata.unmapped_source_rows."
+            )
+            print(f"\n  WARNING: {len(unmapped)} source rows not mapped:")
+            for item in unmapped_summary:
+                print(f"    {item['rows']:4d}  {item['Level 1']} | {item['Level 2']} | {item['Level 3']}")
+
         # ===========================================================================
         # STEP 7: Combine all blocks
         # ===========================================================================
@@ -1245,7 +1316,7 @@ def transform_ghg_factors(input_dict: dict) -> str:
         metadata["rows_by_category"] = result.groupby("Category Group").size().to_dict()
 
         return json.dumps({
-            "status": "success",
+            "status": "warning" if len(unmapped) else "success",
             "result": {
                 "output_file": output_file,
                 "rows_written": len(result),

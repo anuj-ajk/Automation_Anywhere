@@ -671,8 +671,17 @@ VAN_CLASS_COLTEXT_TO_SUBCAT = {
 
 # BLOCK M: Delivery Vehicles (HGVs) – Scope 1
 #          Source: Level 2 = HGV (all diesel) and HGVs refrigerated (all diesel)
+#          2026 renamed these to HGV (non-refrigerated, all diesel) and
+#          HGV (refrigerated, all diesel), and "All HGVs/artics/rigids" to
+#          "Average (non-)refrigerated HGVs/artics/rigids". Both spellings map
+#          to the same output names so Unique Reference codes stay stable.
 
-HGV_LEV2_CAT = ["HGV (all diesel)", "HGVs refrigerated (all diesel)"]
+HGV_LEV2_CAT = [
+    "HGV (all diesel)",                    # <= 2025
+    "HGVs refrigerated (all diesel)",      # <= 2025
+    "HGV (non-refrigerated, all diesel)",  # 2026+
+    "HGV (refrigerated, all diesel)",      # 2026+
+]
 
 HGV_LADEN_TO_SUBCAT = {
     "0% Laden":     "0% Laden",
@@ -698,6 +707,23 @@ HGV_CATNAME_MAP = {
     ("HGVs refrigerated (all diesel)","Rigid (>17 tonnes)"):      "Rigid (>17 tonnes) Refrigerated",
     ("HGVs refrigerated (all diesel)","Rigid (>3.5 - 7.5 tonnes)"):  "Rigid (>3.5 - 7.5 tonnes) Refrigerated",
     ("HGVs refrigerated (all diesel)","Rigid (>7.5 tonnes-17 tonnes)"):  "Rigid (>7.5 tonnes-17 tonnes) Refrigerated",
+    # 2026+ labels
+    ("HGV (non-refrigerated, all diesel)", "Average non-refrigerated HGVs"):   "All HGVs",
+    ("HGV (non-refrigerated, all diesel)", "Average non-refrigerated artics"): "All artics",
+    ("HGV (non-refrigerated, all diesel)", "Average non-refrigerated rigids"): "All rigids",
+    ("HGV (non-refrigerated, all diesel)", "Articulated (>3.5 - 33t)"):        "Articulated (>3.5 - 33t)",
+    ("HGV (non-refrigerated, all diesel)", "Articulated (>33t)"):              "Articulated (>33t)",
+    ("HGV (non-refrigerated, all diesel)", "Rigid (>17 tonnes)"):              "Rigid (>17 tonnes)",
+    ("HGV (non-refrigerated, all diesel)", "Rigid (>3.5 - 7.5 tonnes)"):       "Rigid (>3.5 - 7.5 tonnes)",
+    ("HGV (non-refrigerated, all diesel)", "Rigid (>7.5 tonnes-17 tonnes)"):   "Rigid (>7.5 tonnes-17 tonnes)",
+    ("HGV (refrigerated, all diesel)",     "Average refrigerated HGVs"):       "All HGVs Refrigerated",
+    ("HGV (refrigerated, all diesel)",     "Average refrigerated artics"):     "All artics Refrigerated",
+    ("HGV (refrigerated, all diesel)",     "Average refrigerated rigids"):     "All rigids Refrigerated",
+    ("HGV (refrigerated, all diesel)",     "Articulated (>3.5 - 33t)"):        "Articulated (>3.5 - 33t) Refrigerated",
+    ("HGV (refrigerated, all diesel)",     "Articulated (>33t)"):              "Articulated (>33t) Refrigerated",
+    ("HGV (refrigerated, all diesel)",     "Rigid (>17 tonnes)"):              "Rigid (>17 tonnes) Refrigerated",
+    ("HGV (refrigerated, all diesel)",     "Rigid (>3.5 - 7.5 tonnes)"):       "Rigid (>3.5 - 7.5 tonnes) Refrigerated",
+    ("HGV (refrigerated, all diesel)",     "Rigid (>7.5 tonnes-17 tonnes)"):   "Rigid (>7.5 tonnes-17 tonnes) Refrigerated",
 }
 
 REFRIGERANT_SOURCE_LEVEL2 = [
@@ -732,3 +758,51 @@ OTHER_VEHICLE_FUELS = [
             "Petrol (100% mineral petrol)",
             "Gas oil",
         ]
+
+# ---------------------------------------------------------------------------
+# SOURCE COVERAGE CHECK
+# Source rows (Status == Include) that no block picks up are reported as
+# "unmapped" unless they match one of these deliberate exclusions. When a new
+# fuel / refrigerant / vehicle type shows up as unmapped, either map it in the
+# blocks above or, if it is out of scope, add it here.
+# ---------------------------------------------------------------------------
+COVERAGE_IGNORE_LEVEL1 = [
+    "Business travel- air",
+    "Business travel- land",
+    "Business travel- sea",
+    "Freighting goods",
+    "Homeworking",
+    "Hotel stay",
+    "Managed assets- electricity",
+    "Managed assets- vehicles",
+    "Material use",
+    "SECR kWh UK electricity for EVs",
+    "SECR kWh pass & delivery vehs",
+    "Transmission and distribution",
+    "UK electricity T&D for EVs",
+    "WTT- UK electricity",
+    "WTT- bioenergy",
+    "WTT- business travel- air",
+    "WTT- business travel- sea",
+    "WTT- delivery vehs & freight",
+    "WTT- fuels",
+    "WTT- heat and steam",
+    "WTT- pass vehs & travel- land",
+    "Waste disposal",
+    "Water supply",
+    "Water treatment",
+]
+
+COVERAGE_IGNORE_LEVEL2 = [   # (Level 1, Level 2)
+    ("Passenger vehicles",     "Cars (by market segment)"),
+    ("UK electricity for EVs", "Cars (by market segment)"),
+]
+
+COVERAGE_IGNORE_LEVEL3 = [   # (Level 1, Level 2, Level 3)
+]
+
+COVERAGE_IGNORE_COLUMN_TEXT = [   # (Level 1, Column Text)
+    # Refrigerants use only the "Total emissions including non-Kyoto products" row
+    ("Refrigerant & other", "Emissions including only Kyoto products"),
+    ("Refrigerant & other", "Emissions including only non-Kyoto products"),
+]
