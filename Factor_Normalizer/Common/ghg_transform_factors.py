@@ -36,7 +36,8 @@ from lookup_ref_config import (
     VEHICLE_FUEL_CATS, VEHICLE_FUEL_SUBCAT_MAP,HYBRID_VARIANTS, PHEV_VARIANTS,
     MOTORBIKE_LEVEL3_TO_CATNAME, MOTORBIKE_SUBCAT_VARIANTS,
     HGV_CATNAME_MAP, HGV_LADEN_TO_SUBCAT, EV_COLTEXT_TO_SUBCAT, EV_CARS_BY_SIZE,
-    REFRIGERANT_SOURCE_LEVEL2, ELECTRIC_VEHICLE_CAT, HGV_LEV2_CAT, OTHER_VEHICLE_FUELS
+    REFRIGERANT_SOURCE_LEVEL2, ELECTRIC_VEHICLE_CAT, HGV_LEV2_CAT, OTHER_VEHICLE_FUELS,
+    BIOFUEL_CATNAME_ABBREV,
 )
 
 CONFIG = {
@@ -174,7 +175,24 @@ def build_bioenergy(src):
     biomass["Category Name"]  = biomass["Level 3"]
     biomass["Sub-Category"]   = biomass["Level 3"].map(BIOMASS_SUBCAT)
 
-    combined = pd.concat([biogas, biomass], ignore_index=True)
+    # Biofuel (Level 2 = Biofuel) – bioethanol, biodiesels, biomethane, etc.
+    # Same pattern as Biogas: the fuel name is both Category Name and Sub-Category.
+    biofuel = src[
+        (src["Level 1"] == "Bioenergy") &
+        (src["Level 2"] == "Biofuel") &
+        (src["Level 3"].isin(BIOFUEL_CATNAME_ABBREV.keys()))
+    ].copy()
+    biofuel["Category Group"] = "Other_Fuel"
+    biofuel["Category Name"]  = biofuel["Level 3"]
+    biofuel["Sub-Category"]   = biofuel["Level 3"]
+
+    unmapped = sorted(set(src.loc[
+        (src["Level 1"] == "Bioenergy") & (src["Level 2"] == "Biofuel"), "Level 3"
+    ].dropna()) - set(BIOFUEL_CATNAME_ABBREV))
+    if unmapped:
+        print(f"  WARNING: biofuels not in BIOFUEL_CATNAME_ABBREV, skipped: {unmapped}")
+
+    combined = pd.concat([biogas, biomass, biofuel], ignore_index=True)
     return combined[OUTPUT_COLS]
 
 # BLOCK E: UK electricity (Level 1 = UK electricity) → Scope 2 & Scope 3 Electricity
@@ -327,11 +345,9 @@ def build_cars_by_size(src, category_group="Vehicles_Company Cars"):
                     "Conversion to kWh":   kwh,
                 })
 
-        elif col_text in ("CNG", "LPG"):
-            continue   # NaN factors; not in target
-
         else:
-            # Direct mapping: Diesel, Petrol, Unknown
+            # Direct mapping: Diesel, Petrol, Unknown, CNG, LPG
+            # (CNG/LPG rows with no factor are dropped later by the NaN filter)
             rows.append({
                 "Scope":               r["Scope"],
                 "Category Group":      category_group,
@@ -417,7 +433,11 @@ def build_vans_scope1(src):
     rows = []
     for _, r in df.iterrows():
         col_text = r["Column Text"]
-        if col_text not in ("Diesel", "Petrol", "Unknown"):
+        # BEV vans are 0 in Scope 1 (Status=Exclude); they come in via Scope 2 EVs.
+        if col_text not in ("Diesel", "Petrol", "Unknown", "CNG", "LPG",
+                            "Plug-in Hybrid Electric Vehicle"):
+            continue
+        if pd.isna(r["Conversion to tCO2e"]):
             continue
         rows.append({
             "Scope":               "Scope 1",

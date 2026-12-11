@@ -433,14 +433,32 @@ REFRIGERANT_NAMES_ORDERED = [
     "Perfluorohexane (PFC-5-1-14)", "Perfluoromethane (PFC-14)",           # REF66-67
     "Perfluoropentane (PFC-4-1-12)", "Perfluoropropane (PFC-218)",         # REF68-69
     "PFC-9-1-18", "PFPMIE",                                               # REF70-71
-    "R1234yf", "R1234ze",                                                  # REF72-73
+    # Names must match the source Level 3 exactly (DESNZ writes "R1234yf*",
+    # "R1234ze*", "R403A"); a mismatch drops the refrigerant without warning.
+    "R1234yf*", "R1234ze*",                                                # REF72-73
     "R290 = propane",                                                      # REF74
-    "R403a", "R404A", "R406A", "R407A", "R407C", "R407F",                 # REF75-80
+    "R403A", "R404A", "R406A", "R407A", "R407C", "R407F",                 # REF75-80
     "R408A", "R409A", "R410A",                                             # REF81-83
     "R502", "R507A", "R508B",                                              # REF84-86
     "R600A = isobutane",                                                    # REF87
     "Sulphur hexafluoride (SF6)",                                           # REF88
     "Trifluoromethyl sulphur pentafluoride",                                # REF89
+    # --- Added 2025: remaining blends and other products (append only, so the
+    #     REF1-89 codes above never shift) ---
+    "R401A", "R401B", "R401C", "R402A", "R402B", "R403B",                 # REF90-95
+    "R405A", "R407B", "R407D", "R407E", "R409B", "R410B",                 # REF96-101
+    "R411A", "R411B", "R412A", "R413A", "R414A", "R414B",                 # REF102-107
+    "R415A", "R415B", "R416A", "R417A", "R417B", "R417C",                 # REF108-113
+    "R418A", "R419A", "R419B", "R420A", "R421A", "R421B",                 # REF114-119
+    "R422A", "R422B", "R422C", "R422D", "R422E", "R423A",                 # REF120-125
+    "R424A", "R425A", "R426A", "R427A", "R428A", "R429A",                 # REF126-131
+    "R430A", "R431A", "R432A", "R433A", "R433B", "R433C",                 # REF132-137
+    "R434A", "R435A", "R436A", "R436B", "R437A", "R438A",                 # REF138-143
+    "R439A", "R440A", "R441A", "R442A", "R443A", "R444A",                 # REF144-149
+    "R445A", "R500", "R501", "R503", "R504", "R505",                      # REF150-155
+    "R506", "R508A", "R509A", "R510A", "R511A", "R512A",                  # REF156-161
+    "R600 = butane", "R601 = pentane", "R601A = isopentane",              # REF162-164
+    "R170 = ethane", "R1270 = propene",                                    # REF165-166
 ]
 
 
@@ -506,6 +524,28 @@ SOLID_FUEL_SUBCAT_MAP = {
 
 # Block D: Fuels – biofuels (Level 2 = Biofuels) → Other_Biofuel
 
+# Bioenergy > Biofuel (Level 3) → Other_Fuel, Category Name = Sub-Category = Level 3
+# (same pattern as Biogas). Codes match the biofuel entries in SUBCAT_ABBREV.
+BIOFUEL_CATNAME_ABBREV = {
+    "Bioethanol":                           "BE",
+    "Biodiesel ME":                         "BDME",
+    "Biodiesel ME (from used cooking oil)": "BDMECO",
+    "Biodiesel ME (from tallow)":           "BDMET",
+    "Biodiesel HVO":                        "BDHVO",
+    "Biomethane (compressed)":              "BMC",
+    "Biomethane (liquified)":               "BML",
+    "Biopropane":                           "BP",
+    "Development diesel":                   "DD",
+    "Development petrol":                   "DP",
+    "Off road biodiesel":                   "ORBD",
+    "Methanol (bio)":                       "MB",
+    "Avtur (renewable)":                    "AR",
+}
+CATNAME_ABBREV.update(BIOFUEL_CATNAME_ABBREV)
+
+# 1 GJ = 1,000,000 kJ / 3,600 s = 277.778 kWh
+KWH_PER_GJ = 277.778
+
 BIOMASS_SUBCAT = {"Grass/straw": "Grass/straw",
                     "Wood chips": "Wood chips",
                     "Wood logs": "Wood logs",
@@ -552,7 +592,7 @@ CAR_COLTEXT_TO_SUBCAT = {
     "Diesel":                            "Diesel",
     "Petrol":                            "Petrol",
     "Hybrid":                            None,     # expanded to Petrol/Diesel/Unknown variants below
-    "CNG":                               "CNG",     # not in target (NaN factor rows dropped)
+    "CNG":                               "CNG",     # included from 2025 (rows with no factor dropped)
     "LPG":                               "LPG",
     "Unknown":                           "Unknown",
     "Plug-in Hybrid Electric Vehicle":   None,     # expanded to P/D/U variants
@@ -587,7 +627,9 @@ VAN_CLASS_COLTEXT_TO_SUBCAT = {
     "Petrol":                            "Petrol",
     "Hybrid":                            None,     # not in target for vans
     "Unknown":                           "Unknown",
-    "Plug-in Hybrid Electric Vehicle":   None,      # Scope 2 only
+    "CNG":                               "CNG",
+    "LPG":                               "LPG",
+    "Plug-in Hybrid Electric Vehicle":   "Plug-in Hybrid Electric Vehicle",  # Scope 1 fuel part; electricity part is Scope 2
     "Battery Electric Vehicle":          None,      # Scope 2 only
 }
 

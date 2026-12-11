@@ -39,6 +39,7 @@ import openpyxl
 import pandas as pd
 
 from header_detection_algorithms import HeaderDetectionAlgorithms
+from lookup_ref_config import KWH_PER_GJ
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -398,7 +399,8 @@ def get_manual_kwh(
     if uom in LEAVE_BLANK_UOMS:
         return None
     if uom in NO_FACTOR_UOMS:
-        return np.nan
+        # GJ is an energy unit: a fixed conversion, no fuel properties needed
+        return KWH_PER_GJ
     if str(row["Level 1"]).strip() == "Refrigerant & other":
         return None
     if fuel_raw.lower() in EXPLICIT_NO_FACTOR_FUELS:
