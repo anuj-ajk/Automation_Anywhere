@@ -443,22 +443,24 @@ REFRIGERANT_NAMES_ORDERED = [
     "R600A = isobutane",                                                    # REF87
     "Sulphur hexafluoride (SF6)",                                           # REF88
     "Trifluoromethyl sulphur pentafluoride",                                # REF89
-    # --- Added 2025: remaining blends and other products (append only, so the
-    #     REF1-89 codes above never shift) ---
+    # --- REF90-145: as seeded in RefOtherFuelUniqueCode (DB is the authority;
+    #     do not reorder) ---
     "R401A", "R401B", "R401C", "R402A", "R402B", "R403B",                 # REF90-95
-    "R405A", "R407B", "R407D", "R407E", "R409B", "R410B",                 # REF96-101
-    "R411A", "R411B", "R412A", "R413A", "R414A", "R414B",                 # REF102-107
-    "R415A", "R415B", "R416A", "R417A", "R417B", "R417C",                 # REF108-113
-    "R418A", "R419A", "R419B", "R420A", "R421A", "R421B",                 # REF114-119
-    "R422A", "R422B", "R422C", "R422D", "R422E", "R423A",                 # REF120-125
-    "R424A", "R425A", "R426A", "R427A", "R428A", "R429A",                 # REF126-131
-    "R430A", "R431A", "R432A", "R433A", "R433B", "R433C",                 # REF132-137
-    "R434A", "R435A", "R436A", "R436B", "R437A", "R438A",                 # REF138-143
-    "R439A", "R440A", "R441A", "R442A", "R443A", "R444A",                 # REF144-149
-    "R445A", "R500", "R501", "R503", "R504", "R505",                      # REF150-155
-    "R506", "R508A", "R509A", "R510A", "R511A", "R512A",                  # REF156-161
-    "R600 = butane", "R601 = pentane", "R601A = isopentane",              # REF162-164
-    "R170 = ethane", "R1270 = propene",                                    # REF165-166
+    "R405A", "R407B", "R407D", "R407E", "R410B", "R411A",                 # REF96-101
+    "R411B", "R412A", "R413A", "R415A", "R415B", "R416A",                 # REF102-107
+    "R417A", "R417B", "R417C", "R418A", "R419A", "R419B",                 # REF108-113
+    "R420A", "R421A", "R421B", "R422A", "R422B", "R422C",                 # REF114-119
+    "R422D", "R422E", "R423A", "R424A", "R425A", "R426A",                 # REF120-125
+    "R427A", "R428A", "R429A", "R430A", "R431A", "R434A",                 # REF126-131
+    "R435A", "R437A", "R438A", "R439A", "R440A", "R442A",                 # REF132-137
+    "R444A", "R445A", "R500", "R503", "R504", "R508A",                    # REF138-143
+    "R509A", "R512A",                                                     # REF144-145
+    # --- REF146-166: in DESNZ 2025 but not yet seeded; need RefOtherFuelUniqueCode
+    #     and DropdownOtherFuelMapping rows before users can select them ---
+    "R409B", "R414A", "R414B", "R432A", "R433A", "R433B",                 # REF146-151
+    "R433C", "R436A", "R436B", "R441A", "R443A", "R501",                  # REF152-157
+    "R505", "R506", "R510A", "R511A", "R600 = butane", "R601 = pentane",  # REF158-163
+    "R601A = isopentane", "R170 = ethane", "R1270 = propene",             # REF164-166
 ]
 
 
@@ -524,24 +526,57 @@ SOLID_FUEL_SUBCAT_MAP = {
 
 # Block D: Fuels – biofuels (Level 2 = Biofuels) → Other_Biofuel
 
-# Bioenergy > Biofuel (Level 3) → Other_Fuel, Category Name = Sub-Category = Level 3
-# (same pattern as Biogas). Codes match the biofuel entries in SUBCAT_ABBREV.
+# Bioenergy > Biofuel (Level 3) → Other_Biofuel, no Sub-Category.
+# Codes are S1_OBF_<abbrev>_0_<UOM>, as seeded in RefOtherFuelUniqueCode and
+# RefTransportUniqueCode (Biodiesel HVO). The DB is the authority: keep in sync.
+BIOFUEL_GROUP = "Other_Biofuel"
+GROUP_ABBREV[BIOFUEL_GROUP] = "OBF"
 BIOFUEL_CATNAME_ABBREV = {
-    "Bioethanol":                           "BE",
+    "Bioethanol":                           "BETH",
     "Biodiesel ME":                         "BDME",
-    "Biodiesel ME (from used cooking oil)": "BDMECO",
-    "Biodiesel ME (from tallow)":           "BDMET",
-    "Biodiesel HVO":                        "BDHVO",
+    "Biodiesel ME (from used cooking oil)": "BDUCO",
+    "Biodiesel ME (from tallow)":           "BDT",
+    "Biodiesel HVO":                        "BHVO",
     "Biomethane (compressed)":              "BMC",
     "Biomethane (liquified)":               "BML",
-    "Biopropane":                           "BP",
-    "Development diesel":                   "DD",
-    "Development petrol":                   "DP",
+    "Biopropane":                           "BPRO",
+    "Development diesel":                   "DEVD",
+    "Development petrol":                   "DEVP",
     "Off road biodiesel":                   "ORBD",
-    "Methanol (bio)":                       "MB",
-    "Avtur (renewable)":                    "AR",
+    "Methanol (bio)":                       "METH",
+    "Avtur (renewable)":                    "AVTR",
 }
-CATNAME_ABBREV.update(BIOFUEL_CATNAME_ABBREV)
+
+# Fuels the DB also offers under Other Fuel (migration
+# 2026-12-10_otherfuel_desnz_2026_fuels): S1_OF_<abbrev>_0_<UOM>. They keep their
+# own groups too (Other_(LPG), Vehicles_*, ...) with different codes.
+# Level 2 in the source → {Level 3: abbreviation used in the DB code}
+OTHER_FUEL_EXTRA_ABBREV = {
+    "Gaseous fuels": {
+        "Propane":                          "P",
+        "Butane":                           "BUT",
+        "Natural gas":                      "NG",
+        "Natural gas (100% mineral blend)": "NGM",
+    },
+    "Liquid fuels": {
+        "Aviation spirit":                  "AS",
+        "Aviation turbine fuel":            "ATF",
+        "Diesel (average biofuel blend)":   "DAB",
+        "Diesel (100% mineral diesel)":     "DM",
+        "Petrol (average biofuel blend)":   "PAB",
+        "Petrol (100% mineral petrol)":     "PM",
+        "Marine gas oil":                   "MGO",
+        "Marine fuel oil":                  "MFO",
+    },
+}
+OTHER_FUEL_EXTRA_UOMS = ["litres", "tonnes", "kWh (Gross CV)"]
+
+# Category-name abbreviations that differ by Category Group. Checked before
+# CATNAME_ABBREV, so a name can carry a different code in one group only.
+CATNAME_ABBREV_BY_GROUP = {
+    BIOFUEL_GROUP: BIOFUEL_CATNAME_ABBREV,
+    "Other_Fuel": {k: v for d in OTHER_FUEL_EXTRA_ABBREV.values() for k, v in d.items()},
+}
 
 # 1 GJ = 1,000,000 kJ / 3,600 s = 277.778 kWh
 KWH_PER_GJ = 277.778
@@ -629,7 +664,8 @@ VAN_CLASS_COLTEXT_TO_SUBCAT = {
     "Unknown":                           "Unknown",
     "CNG":                               "CNG",
     "LPG":                               "LPG",
-    "Plug-in Hybrid Electric Vehicle":   "Plug-in Hybrid Electric Vehicle",  # Scope 1 fuel part; electricity part is Scope 2
+    # Scope 1 fuel part (DB code ..._PHEVU_...); electricity part is Scope 2
+    "Plug-in Hybrid Electric Vehicle":   "Plug-in Hybrid Electric Vehicle Unknown",
     "Battery Electric Vehicle":          None,      # Scope 2 only
 }
 

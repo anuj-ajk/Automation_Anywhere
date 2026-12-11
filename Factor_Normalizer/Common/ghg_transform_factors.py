@@ -37,7 +37,8 @@ from lookup_ref_config import (
     MOTORBIKE_LEVEL3_TO_CATNAME, MOTORBIKE_SUBCAT_VARIANTS,
     HGV_CATNAME_MAP, HGV_LADEN_TO_SUBCAT, EV_COLTEXT_TO_SUBCAT, EV_CARS_BY_SIZE,
     REFRIGERANT_SOURCE_LEVEL2, ELECTRIC_VEHICLE_CAT, HGV_LEV2_CAT, OTHER_VEHICLE_FUELS,
-    BIOFUEL_CATNAME_ABBREV,
+    BIOFUEL_CATNAME_ABBREV, BIOFUEL_GROUP, CATNAME_ABBREV_BY_GROUP, KWH_PER_GJ,
+    VAN_CLASS_COLTEXT_TO_SUBCAT, OTHER_FUEL_EXTRA_ABBREV, OTHER_FUEL_EXTRA_UOMS,
 )
 
 CONFIG = {
@@ -175,16 +176,25 @@ def build_bioenergy(src):
     biomass["Category Name"]  = biomass["Level 3"]
     biomass["Sub-Category"]   = biomass["Level 3"].map(BIOMASS_SUBCAT)
 
-    # Biofuel (Level 2 = Biofuel) – bioethanol, biodiesels, biomethane, etc.
-    # Same pattern as Biogas: the fuel name is both Category Name and Sub-Category.
-    biofuel = src[
+    combined = pd.concat([biogas, biomass, build_biofuels(src)], ignore_index=True)
+    return combined[OUTPUT_COLS]
+
+
+def build_biofuels(src):
+    """
+    Bioenergy > Biofuel → Other_Biofuel (codes S1_OBF_<abbrev>_0_<UOM>).
+
+    DESNZ gives litres, kg and GJ. The DB also looks up a tonnes code (its kg and
+    tonnes dropdowns both point at ..._T) and, for Biodiesel HVO, a kWh code, so
+    two exact unit conversions are added:
+      tonnes = kg factor × 1000
+      kWh    = GJ factor ÷ 277.778 (1 GJ = 277.778 kWh)
+    """
+    df = src[
         (src["Level 1"] == "Bioenergy") &
         (src["Level 2"] == "Biofuel") &
         (src["Level 3"].isin(BIOFUEL_CATNAME_ABBREV.keys()))
     ].copy()
-    biofuel["Category Group"] = "Other_Fuel"
-    biofuel["Category Name"]  = biofuel["Level 3"]
-    biofuel["Sub-Category"]   = biofuel["Level 3"]
 
     unmapped = sorted(set(src.loc[
         (src["Level 1"] == "Bioenergy") & (src["Level 2"] == "Biofuel"), "Level 3"
@@ -192,8 +202,22 @@ def build_bioenergy(src):
     if unmapped:
         print(f"  WARNING: biofuels not in BIOFUEL_CATNAME_ABBREV, skipped: {unmapped}")
 
-    combined = pd.concat([biogas, biomass, biofuel], ignore_index=True)
-    return combined[OUTPUT_COLS]
+    df["Category Group"] = BIOFUEL_GROUP
+    df["Category Name"]  = df["Level 3"]
+    df["Sub-Category"]   = np.nan
+    df = df[OUTPUT_COLS]
+
+    tonnes = df[df["Units"] == "kg"].copy()
+    tonnes["Units"]               = "tonnes"
+    tonnes["Conversion to tCO2e"] = tonnes["Conversion to tCO2e"] * 1000
+    tonnes["Conversion to kWh"]   = tonnes["Conversion to kWh"] * 1000
+
+    kwh = df[df["Units"] == "GJ"].copy()
+    kwh["Units"]               = "kWh"
+    kwh["Conversion to tCO2e"] = kwh["Conversion to tCO2e"] / KWH_PER_GJ
+    kwh["Conversion to kWh"]   = 1.0
+
+    return pd.concat([df, tonnes, kwh], ignore_index=True)
 
 # BLOCK E: UK electricity (Level 1 = UK electricity) → Scope 2 & Scope 3 Electricity
 #          Also Scope 2 Electricity row
@@ -434,8 +458,8 @@ def build_vans_scope1(src):
     for _, r in df.iterrows():
         col_text = r["Column Text"]
         # BEV vans are 0 in Scope 1 (Status=Exclude); they come in via Scope 2 EVs.
-        if col_text not in ("Diesel", "Petrol", "Unknown", "CNG", "LPG",
-                            "Plug-in Hybrid Electric Vehicle"):
+        sub_cat = VAN_CLASS_COLTEXT_TO_SUBCAT.get(col_text)
+        if sub_cat is None:
             continue
         if pd.isna(r["Conversion to tCO2e"]):
             continue
@@ -443,7 +467,7 @@ def build_vans_scope1(src):
             "Scope":               "Scope 1",
             "Category Group":      "Vehicles_Distribution Vehicles",
             "Category Name":       r["Level 3"],
-            "Sub-Category":        col_text,
+            "Sub-Category":        sub_cat,
             "Units":               r["Units"],
             "Conversion to tCO2e": r["Conversion to tCO2e"],
             "Conversion to kWh":   r["Conversion to kWh"],
@@ -550,13 +574,15 @@ def build_scope2_ev_vans(src):
 
     rows = []
     for _, r in df.iterrows():
-        if pd.isna(r["Conversion to tCO2e"]):
+        # Same mapping as cars: PHEV → "... Electricity" (code PHEVE), BEV → BEV
+        sub_cat = EV_COLTEXT_TO_SUBCAT.get(r["Column Text"])
+        if sub_cat is None or pd.isna(r["Conversion to tCO2e"]):
             continue
         rows.append({
             "Scope":               "Scope 2",
             "Category Group":      "Vehicles_Distribution Vehicles",
             "Category Name":       r["Level 3"],
-            "Sub-Category":        r["Column Text"],
+            "Sub-Category":        sub_cat,
             "Units":               r["Units"],
             "Conversion to tCO2e": r["Conversion to tCO2e"],
             "Conversion to kWh":   r["Conversion to kWh"],
@@ -655,6 +681,82 @@ def build_vehicles_other(src):
     return pd.DataFrame(rows, columns=OUTPUT_COLS)
 
 
+# BLOCK R: Other_Fuel – fuels the DB also offers under Other Fuel
+#          (codes S1_OF_<abbrev>_0_<UOM>, no Sub-Category)
+
+def build_other_fuel_extras(src):
+    parts = []
+    for level2, names in OTHER_FUEL_EXTRA_ABBREV.items():
+        parts.append(src[
+            (src["Level 1"] == "Fuels") &
+            (src["Level 2"] == level2) &
+            (src["Level 3"].isin(names.keys())) &
+            (src["UOM"].isin(OTHER_FUEL_EXTRA_UOMS))
+        ])
+    df = pd.concat(parts, ignore_index=True)
+    df["Category Group"] = "Other_Fuel"
+    df["Category Name"]  = df["Level 3"]
+    df["Sub-Category"]   = np.nan
+    return df[OUTPUT_COLS]
+
+
+# BLOCK S: Liquid fuel rows (Level 1 = Fuels, Level 2 = Liquid fuels) for one
+#          fuel, re-labelled into a vehicle group (Volume / Tonnes / Energy)
+
+def build_liquid_fuel_rows(src, level3, category_group, scope="Scope 1"):
+    df = src[
+        (src["Level 1"] == "Fuels") &
+        (src["Level 2"] == "Liquid fuels") &
+        (src["Level 3"] == level3) &
+        (src["UOM"].isin(LIQUID_SUBCAT_MAP.keys()))
+    ].copy()
+    df["Scope"]          = scope
+    df["Category Group"] = category_group
+    df["Category Name"]  = level3
+    df["Sub-Category"]   = df["UOM"].map(LIQUID_SUBCAT_MAP)
+    return df[OUTPUT_COLS]
+
+
+# BLOCK T: Hybrid cars by volume (..._CAR_HYB{P,D,U}_LTR). DESNZ has no per-litre
+#          hybrid factor; a litre of fuel is a litre of fuel, so each variant
+#          takes the matching fuel's volume factor.
+
+def build_hybrid_litres(fuel_litre_rows, category_group, scope):
+    """fuel_litre_rows: {Hybrid sub-category: row (Series) with the fuel's litres factor}"""
+    rows = []
+    for sub_cat, r in fuel_litre_rows.items():
+        rows.append({
+            "Scope":               scope,
+            "Category Group":      category_group,
+            "Category Name":       "Average car",
+            "Sub-Category":        sub_cat,
+            "Units":               "litres",
+            "Conversion to tCO2e": r["Conversion to tCO2e"],
+            "Conversion to kWh":   r["Conversion to kWh"],
+        })
+    return pd.DataFrame(rows, columns=OUTPUT_COLS)
+
+
+# BLOCK U: kg rows derived from tonnes rows (..._0_KG). DESNZ gives these fuels
+#          per tonne only; 1 kg = 1/1000 tonne.
+
+def build_kg_from_tonnes(df):
+    kg = df[df["Units"] == "tonnes"].copy()
+    kg["Units"]               = "kg"
+    kg["Sub-Category"]        = np.nan
+    kg["Conversion to tCO2e"] = kg["Conversion to tCO2e"] / 1000
+    kg["Conversion to kWh"]   = kg["Conversion to kWh"] / 1000
+    return kg[OUTPUT_COLS]
+
+
+def to_grey_fleet(df):
+    """Copy a vehicle block into Scope 3 Vehicles_Grey Fleet."""
+    gf = df.copy()
+    gf["Scope"]          = "Scope 3"
+    gf["Category Group"] = "Vehicles_Grey Fleet"
+    return gf
+
+
 def build_unique_ref(row):
     """
     Generate a Unique Reference code.
@@ -664,7 +766,8 @@ def build_unique_ref(row):
     # -- Construct from abbreviation maps --
     scope_pfx = SCOPE_PREFIX.get(row["Scope"], "SX")
     grp_pfx   = GROUP_ABBREV.get(row["Category Group"], "XX")
-    cat_abbr  = CATNAME_ABBREV.get(row["Category Name"], "XX")
+    cat_abbr  = CATNAME_ABBREV_BY_GROUP.get(row["Category Group"], {}).get(row["Category Name"]) \
+                or CATNAME_ABBREV.get(row["Category Name"], "XX")
     uom_abbr  = UOM_ABBREV.get(str(row["Units"]), "XX")
 
     sub_raw  = row["Sub-Category"] if pd.notna(row["Sub-Category"]) else ""
@@ -860,6 +963,54 @@ def transform_ghg_factors(input_dict: dict) -> str:
         df_gf_vans["Scope"]          = "Scope 3"
         df_gf_vans["Category Group"] = "Vehicles_Grey Fleet"
 
+        # Grey fleet electric vehicles (Scope 3 copies of the Scope 2 EV rows)
+        df_gf_ev_cars = to_grey_fleet(df_ev_cars)
+        df_gf_ev_vans = to_grey_fleet(df_ev_vans)
+
+        # Grey fleet CNG by volume (S3_VGF_CNG_V_LTR)
+        df_gf_cng = src[
+            (src["Level 1"] == "Fuels") & (src["Level 2"] == "Gaseous fuels") &
+            (src["Level 3"] == "CNG") & (src["UOM"] == "litres")
+        ].copy()
+        df_gf_cng["Scope"]          = "Scope 3"
+        df_gf_cng["Category Group"] = "Vehicles_Grey Fleet"
+        df_gf_cng["Category Name"]  = "CNG"
+        df_gf_cng["Sub-Category"]   = "Volume"
+        df_gf_cng = df_gf_cng[OUTPUT_COLS]
+
+        # Distribution vehicles – unknown fuel (S1_VDV_U_V_LTR etc.)
+        df_vdv_unknown = df_vcc_unknown.copy()
+        df_vdv_unknown["Category Group"] = "Vehicles_Distribution Vehicles"
+
+        # Hybrid cars by volume: petrol / diesel / unknown fuel litres factors
+        vcc_unknown_ltr = df_vcc_unknown[df_vcc_unknown["Units"] == "litres"].iloc[0]
+        hybrid_litre_rows = {
+            "Hybrid Petrol":  petrol_ltr,
+            "Hybrid Diesel":  diesel_ltr,
+            "Hybrid Unknown": vcc_unknown_ltr,
+        }
+        df_vcc_hyb_ltr = build_hybrid_litres(hybrid_litre_rows, "Vehicles_Company Cars", "Scope 1")
+        df_gf_hyb_ltr  = build_hybrid_litres(hybrid_litre_rows, "Vehicles_Grey Fleet",   "Scope 3")
+
+        # Other_Fuel extras (S1_OF_<abbrev>_0_<UOM>)
+        df_of_extra = build_other_fuel_extras(src)
+
+        # Air / Sea blocks (Sea gains Diesel: S1_VSEA_D2_*)
+        df_air = (df_liq[df_liq["Category Name"].isin(["Aviation spirit", "Aviation turbine fuel"])]
+                  .copy().assign(**{"Category Group": "Vehicles_Air"}))
+        df_sea = pd.concat([
+            df_liq[df_liq["Category Name"].isin(["Marine fuel oil", "Marine gas oil"])]
+                .copy().assign(**{"Category Group": "Vehicles_Sea"}),
+            build_liquid_fuel_rows(src, "Diesel (average biofuel blend)", "Vehicles_Sea"),
+        ], ignore_index=True)
+
+        # kg rows derived from tonnes for Air, Sea and Onsite vehicles (..._0_KG)
+        df_kg = pd.concat([
+            build_kg_from_tonnes(df_air),
+            build_kg_from_tonnes(df_sea),
+            build_kg_from_tonnes(df_vother),
+        ], ignore_index=True)
+
         # ---------- Refrigerants ----------
         df_ref = build_refrigerants(src)
 
@@ -909,11 +1060,14 @@ def transform_ghg_factors(input_dict: dict) -> str:
             df_vother,
             df_elec_refs[df_elec_refs["Category Group"] == "Vehicles_Other"],
             # Vehicles_Air + Sea
-            # FIX #3: Use explicit copy and assignment instead of shallow .assign()
-            (df_liq[df_liq["Category Name"].isin(["Aviation spirit","Aviation turbine fuel"])].copy()
-            .assign(**{"Category Group": "Vehicles_Air"})),
-            (df_liq[df_liq["Category Name"].isin(["Marine fuel oil","Marine gas oil"])].copy()
-            .assign(**{"Category Group": "Vehicles_Sea"})),
+            df_air,
+            df_sea,
+            # kg rows (Air, Sea, Onsite vehicles)
+            df_kg,
+            # Extra rows the DB looks up
+            df_of_extra,
+            df_vdv_unknown,
+            df_vcc_hyb_ltr,
             # Refrigerants
             df_ref,
             # Grey Fleet (Scope 3)
@@ -923,6 +1077,10 @@ def transform_ghg_factors(input_dict: dict) -> str:
             df_gf_cars,
             df_gf_moto,
             df_gf_vans,
+            df_gf_ev_cars,
+            df_gf_ev_vans,
+            df_gf_cng,
+            df_gf_hyb_ltr,
             df_elec_refs[df_elec_refs["Category Group"] == "Vehicles_Grey Fleet"],
             # Cooling
             df_cool,
