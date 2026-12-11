@@ -12,6 +12,9 @@ if str(COMMON_DIR) not in sys.path:
 from ghg_fuel_properties import normalize_fuel_properties
 from ghg_cleaning_pipeline import main_pipeline
 from ghg_transform_factors import transform_ghg_factors
+from ghg_dropdown_staging import build_dropdown_staging
+from ghg_db_loader import load_factor_files
+from esg_db import read_previous_year_factors
 
 REQUIRED_KEYS = [
     "factor_year",
@@ -21,15 +24,16 @@ REQUIRED_KEYS = [
 ]
 
 
-def compare_with_previous_year(current_file: str, previous_file: str, threshold_pct: float) -> dict:
+def compare_with_previous_year(current_file: str, prev: pd.DataFrame, previous_year: int,
+                               threshold_pct: float) -> dict:
     """
-    Compare this year's transformed CSV with the previous year's: row counts per
+    Compare this year's transformed CSV with the previous year's factors in
+    GHGEmissionFactor (esg_db.read_previous_year_factors): row counts per
     Scope / Category Group, and Unique Reference codes added or removed.
     Groups whose row count moves by more than threshold_pct (or that appear or
     disappear) are flagged.
     """
     cur = pd.read_csv(current_file)
-    prev = pd.read_csv(previous_file)
     keys = ["Scope", "Category Group"]
 
     counts = pd.concat(
@@ -45,11 +49,11 @@ def compare_with_previous_year(current_file: str, previous_file: str, threshold_
         | (counts["change_pct"].abs() > threshold_pct)
     ]
 
-    prev_refs = set(prev["Unique Reference"].astype(str))
+    prev_refs = set(prev["Unique Reference"].dropna().astype(str))
     cur_refs = set(cur["Unique Reference"].astype(str))
 
     return {
-        "previous_file": previous_file,
+        "previous_factor_year": previous_year,
         "threshold_pct": threshold_pct,
         "rows_previous": len(prev),
         "rows_current": len(cur),
@@ -63,14 +67,18 @@ def run_ghg_pipeline(input_dict: dict) -> str:
     """
     Run the GHG factor normalizer in sequence, each step feeding the next:
     1) Normalize GHG Fuel Properties, 2) Normalize GHG Emission Flat File,
-    3) Transform GHG Factors. Stops at the first step that returns an error.
+    3) Transform GHG Factors, and optionally 4) Build Dropdown Staging CSVs and
+    5) Load to esgdb (Staging_GHG -> LoadGHGData, Staging_RefUniqueCode_* /
+    Staging_Dropdown_* -> LoadFactorDropdowns). Stops at the first step that
+    returns an error.
     The intermediate fuel properties and cleaned flat files are written to a
     temporary folder that is removed when the function returns.
 
     Two checks can turn a completed run into status "warning":
       - source rows that no output block picked up (new or renamed fuels,
         refrigerants, vehicle types), reported by step 3
-      - year-on-year differences against previous_year_file, if given
+      - year-on-year differences against the previous factor year already in
+        GHGEmissionFactor, when db_connection is given
 
     Args:
         input_dict (dict): Parameters:
@@ -78,11 +86,23 @@ def run_ghg_pipeline(input_dict: dict) -> str:
             - full_set_file: Path to the DESNZ full-set workbook (required)
             - flat_file: Path to the DESNZ flat-format workbook (required)
             - transformed_file: Path to write the transformed factors CSV (required)
-            - previous_year_file: Path to the previous year's transformed CSV (optional)
+            - previous_factor_year: Factor year in GHGEmissionFactor to compare with
+              (default: the latest FactorYear below factor_year) (optional)
             - yoy_threshold_pct: Row-count change per Category Group that is
               flagged, in percent (default 10)
             - fuel_props_sheet: Sheet in the full-set file (default "Fuel properties")
             - flat_file_sheet: Sheet in the flat file (default "Factors by Category")
+            - db_connection: esgdb connection dict (host, user, password, and
+              optional port, database); with dropdown_output_dir, runs step 4,
+              which reads the current dropdown / reference rows (optional)
+            - dropdown_output_dir: Folder for the Staging_* CSVs (optional)
+            - load_to_db: true to run step 5; needs db_connection (default false)
+            - load_on_warning: run step 5 even when steps 1-4 or the year-on-year
+              check raised warnings (default false: skip the load)
+            - session_id: SessionId of the staging rows (default today, ddMMyyyy)
+            - created_by: CreatedBy passed to the procedures (default "FactorNormalizer")
+            - deactivate_missing: 1 to set IsActive = 0 on dropdown rows whose code
+              is not in this year's factors (default 0)
 
     Returns:
         str: JSON string with status (success / warning / error), the output
@@ -100,16 +120,23 @@ def run_ghg_pipeline(input_dict: dict) -> str:
         full_set_file = input_dict["full_set_file"]
         flat_file = input_dict["flat_file"]
         transformed_file = input_dict["transformed_file"]
-        previous_year_file = input_dict.get("previous_year_file")
+        previous_factor_year = input_dict.get("previous_factor_year")
         yoy_threshold_pct = float(input_dict.get("yoy_threshold_pct", 10))
         fuel_props_sheet = input_dict.get("fuel_props_sheet", "Fuel properties")
         flat_file_sheet = input_dict.get("flat_file_sheet", "Factors by Category")
 
-        if previous_year_file and not Path(previous_year_file).is_file():
+        db_connection = input_dict.get("db_connection")
+        dropdown_output_dir = input_dict.get("dropdown_output_dir")
+        if dropdown_output_dir and not db_connection:
             return json.dumps({
                 "status": "error",
-                "error": f"previous_year_file not found: {previous_year_file}",
+                "error": "dropdown_output_dir needs db_connection",
             })
+
+        load_to_db = bool(input_dict.get("load_to_db", False))
+        load_on_warning = bool(input_dict.get("load_on_warning", False))
+        if load_to_db and not db_connection:
+            return json.dumps({"status": "error", "error": "load_to_db needs db_connection"})
 
         warnings = []
         with tempfile.TemporaryDirectory(prefix="ghg_", ignore_cleanup_errors=True) as temp_dir:
@@ -153,17 +180,77 @@ def run_ghg_pipeline(input_dict: dict) -> str:
                 warnings += [f"Step {number}: {w}" for w in step_result.get("metadata", {}).get("warnings", [])]
 
         year_on_year = None
-        if previous_year_file:
-            year_on_year = compare_with_previous_year(transformed_file, previous_year_file, yoy_threshold_pct)
-            if year_on_year["flagged_groups"]:
-                groups = [f"{g['Scope']} / {g['Category Group']} ({g['previous']} -> {g['current']})"
-                          for g in year_on_year["flagged_groups"]]
-                warnings.append(f"Year-on-year row count change over {yoy_threshold_pct}%: {groups}")
-            if year_on_year["removed_references"]:
-                warnings.append(
-                    f"{len(year_on_year['removed_references'])} Unique References from the previous year "
-                    f"are missing (see metadata.year_on_year.removed_references)"
-                )
+        previous_year = None
+        if db_connection:
+            previous_year, previous_factors = read_previous_year_factors(db_connection, factor_year, previous_factor_year)
+            if previous_year and len(previous_factors):
+                print(f"\nComparing with FactorYear {previous_year} in GHGEmissionFactor ({len(previous_factors)} rows)")
+                year_on_year = compare_with_previous_year(
+                    transformed_file, previous_factors, previous_year, yoy_threshold_pct)
+                if year_on_year["flagged_groups"]:
+                    groups = [f"{g['Scope']} / {g['Category Group']} ({g['previous']} -> {g['current']})"
+                              for g in year_on_year["flagged_groups"]]
+                    warnings.append(f"Year-on-year row count change over {yoy_threshold_pct}% "
+                                    f"against {previous_year}: {groups}")
+                if year_on_year["removed_references"]:
+                    warnings.append(
+                        f"{len(year_on_year['removed_references'])} Unique References from {previous_year} "
+                        f"are missing (see metadata.year_on_year.removed_references)"
+                    )
+            else:
+                which = f"FactorYear {previous_factor_year}" if previous_factor_year else f"any year before {factor_year}"
+                warnings.append(f"No factors for {which} in GHGEmissionFactor: year-on-year check not run")
+
+        if dropdown_output_dir:
+            name = "Build Dropdown Staging CSVs"
+            print(f"\n{'=' * 70}\nSTEP 4: {name}\n{'=' * 70}")
+            step_result = json.loads(build_dropdown_staging({
+                "factor_year": factor_year,
+                "transformed_file": transformed_file,
+                "db_connection": db_connection,
+                "output_dir": dropdown_output_dir,
+                "previous_factor_year": previous_year,
+            }))
+            step_results.append({"step": 4, "name": name, **step_result})
+            if step_result.get("status") not in ("success", "warning"):
+                return json.dumps({
+                    "status": "error",
+                    "error": f"Step 4 ({name}) failed: {step_result.get('error')}",
+                    "failed_step": 4,
+                    "metadata": {"steps": step_results},
+                }, default=str)
+            warnings += [f"Step 4: {w}" for w in step_result.get("metadata", {}).get("warnings", [])
+                         if not w.startswith("No factors for")]
+
+        if load_to_db:
+            name = "Load to esgdb"
+            print(f"\n{'=' * 70}\nSTEP 5: {name}\n{'=' * 70}")
+            if warnings and not load_on_warning:
+                step_results.append({"step": 5, "name": name, "status": "skipped",
+                                     "reason": "earlier warnings; review them or set load_on_warning"})
+                warnings.append("Step 5: load to esgdb skipped because of the warnings above")
+            else:
+                dropdown_files = {}
+                if dropdown_output_dir:
+                    dropdown_files = {t: f for t, f in step_results[3]["result"]["files"].items() if t != "review"}
+                step_result = json.loads(load_factor_files({
+                    "db_connection": db_connection,
+                    "factor_year": factor_year,
+                    "transformed_file": transformed_file,
+                    "dropdown_files": dropdown_files,
+                    "session_id": input_dict.get("session_id"),
+                    "created_by": input_dict.get("created_by"),
+                    "deactivate_missing": input_dict.get("deactivate_missing", 0),
+                }))
+                step_results.append({"step": 5, "name": name, **step_result})
+                if step_result.get("status") not in ("success", "warning"):
+                    return json.dumps({
+                        "status": "error",
+                        "error": f"Step 5 ({name}) failed: {step_result.get('error')}",
+                        "failed_step": 5,
+                        "metadata": {"steps": step_results},
+                    }, default=str)
+                warnings += [f"Step 5: {w}" for w in step_result.get("metadata", {}).get("warnings", [])]
 
         for w in warnings:
             print(f"WARNING: {w}")
@@ -193,6 +280,15 @@ if __name__ == "__main__":
         "full_set_file": r"D:\Automation_Anywhere\Factor_Normalizer\Input\ghg-conversion-factors-2026-full-set.xlsx",
         "flat_file": r"D:\Automation_Anywhere\Factor_Normalizer\Input\ghg-conversion-factors-2026-flat-format-revised.xlsx",
         "transformed_file": r"D:\Automation_Anywhere\Factor_Normalizer\Output\2026_Factors_transformed.csv",
-        "previous_year_file": r"D:\Automation_Anywhere\Factor_Normalizer\Output\2025_Factors_transformed.csv",
+        "db_connection": {
+            "host": "localhost",
+            "port": 3306,
+            "user": "aa.admin",
+            "password": "<password>",
+            "database": "esgdb",
+        },
+        "dropdown_output_dir": r"D:\Automation_Anywhere\Factor_Normalizer\Output\Dropdown Staging",
+        "load_to_db": True,
+        "created_by": "factor.normalizer",
     })
     print(json.dumps(json.loads(result), indent=2))
