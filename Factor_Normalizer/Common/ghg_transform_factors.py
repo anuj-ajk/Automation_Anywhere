@@ -749,6 +749,51 @@ def build_kg_from_tonnes(df):
     return kg[OUTPUT_COLS]
 
 
+# BLOCK V: Cost rows (..._GBP). CalculateTransportData turns a cost into litres with
+#          FuelPriceFactor (diesel price, petrol price, or their average for any other fuel)
+#          and then applies the factor found under the _GBP code, so that factor is the
+#          fuel's per-litre factor. Codes as seeded in RefTransportUniqueCode.
+
+def build_cost_rows(fuel_litre_rows):
+    """fuel_litre_rows: {"Diesel" | "Petrol" | "Unknown": row with that fuel's litres factor}"""
+    hybrid = {"Hybrid Petrol": "Petrol", "Hybrid Diesel": "Diesel", "Hybrid Unknown": "Unknown"}
+    plain  = {"Diesel": "Diesel", "Petrol": "Petrol", "Unknown": "Unknown"}
+    blocks = [
+        # (scope, group, category name, {sub-category: fuel})
+        ("Scope 1", "Vehicles_Company Cars",          "Average car",                {**plain, **hybrid}),
+        ("Scope 1", "Vehicles_Company Cars",          "Average Motorbike",          plain),
+        ("Scope 1", "Vehicles_Company Cars",          "Unknown",                    {"Unknown": "Unknown"}),
+        ("Scope 1", "Vehicles_Distribution Vehicles", "Average (up to 3.5 tonnes)", plain),
+        ("Scope 1", "Vehicles_Distribution Vehicles", "Unknown",                    plain),
+        ("Scope 1", "Vehicles_Other",                 "Unknown",                    plain),
+        ("Scope 3", "Vehicles_Grey Fleet",            "Average car",                {**plain, **hybrid}),
+        ("Scope 3", "Vehicles_Grey Fleet",            "Average Motorbike",          plain),
+        ("Scope 3", "Vehicles_Grey Fleet",            "Unknown",                    {"Unknown": "Unknown"}),
+        ("Scope 3", "Vehicles_Grey Fleet",            "Average (up to 3.5 tonnes)", plain),
+    ]
+    rows = []
+    for scope, group, cat_name, subcats in blocks:
+        for sub_cat, fuel in subcats.items():
+            r = fuel_litre_rows[fuel]
+            rows.append({
+                "Scope":               scope,
+                "Category Group":      group,
+                "Category Name":       cat_name,
+                "Sub-Category":        sub_cat,
+                "Units":               "Cost",   # code suffix GBP; the factor is per litre
+                "Conversion to tCO2e": r["Conversion to tCO2e"],
+                "Conversion to kWh":   r["Conversion to kWh"],
+            })
+    return pd.DataFrame(rows, columns=OUTPUT_COLS)
+
+
+def format_factor(v):
+    """Plain decimal text (no exponent, no float noise) for the CSV the DB loads."""
+    if pd.isna(v):
+        return ""
+    return f"{round(float(v), 12):.12f}".rstrip("0").rstrip(".")
+
+
 def to_grey_fleet(df):
     """Copy a vehicle block into Scope 3 Vehicles_Grey Fleet."""
     gf = df.copy()
@@ -992,6 +1037,13 @@ def transform_ghg_factors(input_dict: dict) -> str:
         df_vcc_hyb_ltr = build_hybrid_litres(hybrid_litre_rows, "Vehicles_Company Cars", "Scope 1")
         df_gf_hyb_ltr  = build_hybrid_litres(hybrid_litre_rows, "Vehicles_Grey Fleet",   "Scope 3")
 
+        # Cost rows (..._GBP): per-litre factor of the fuel the cost bought
+        df_cost = build_cost_rows({
+            "Diesel":  diesel_ltr,
+            "Petrol":  petrol_ltr,
+            "Unknown": vcc_unknown_ltr,
+        })
+
         # Other_Fuel extras (S1_OF_<abbrev>_0_<UOM>)
         df_of_extra = build_other_fuel_extras(src)
 
@@ -1068,6 +1120,7 @@ def transform_ghg_factors(input_dict: dict) -> str:
             df_of_extra,
             df_vdv_unknown,
             df_vcc_hyb_ltr,
+            df_cost,
             # Refrigerants
             df_ref,
             # Grey Fleet (Scope 3)
@@ -1179,7 +1232,12 @@ def transform_ghg_factors(input_dict: dict) -> str:
         # ===========================================================================
         # STEP 10: Write to CSV
         # ===========================================================================
-        result.to_csv(output_file, index=False)
+        # Factors as plain decimals to 12 places (GHGEmissionFactor is DECIMAL(28,12)):
+        # no exponent notation (2.2e-07) and no float noise (2.0000000000000002e-07).
+        csv_out = result.copy()
+        for c in ("Conversion to tCO2e", "Conversion to kWh"):
+            csv_out[c] = csv_out[c].map(format_factor)
+        csv_out.to_csv(output_file, index=False)
         
         metadata["steps_completed"].append("Write to CSV")
         metadata["output_file"] = output_file
