@@ -40,6 +40,9 @@ import pandas as pd
 
 from header_detection_algorithms import HeaderDetectionAlgorithms
 from lookup_ref_config import KWH_PER_GJ
+from ghg_logging import get_logger
+
+logger = get_logger(__name__)
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -174,11 +177,11 @@ def load_raw_data(raw_file: str, sheet_name: str, consensus_row: int, ghg_cf_col
     raw[ghg_cf_col] = pd.to_numeric(raw[ghg_cf_col], errors="coerce")
 
     _raw_units = raw["GHG/Unit"].dropna().unique().tolist()
-    print(f"  Unique GHG/Unit values in raw file ({len(_raw_units)}): {_raw_units}")
+    logger.debug("Unique GHG/Unit values in raw file (%d): %s", len(_raw_units), _raw_units)
 
     raw = raw[raw["GHG/Unit"].str.strip().isin(ALLOWED_GHG_UNITS)].reset_index(drop=True)
-    print(f"  Rows after GHG/Unit filter: {len(raw)}")
-    print(raw["GHG/Unit"].str.strip().value_counts().to_string())
+    logger.info("Rows after GHG/Unit filter: %d", len(raw))
+    logger.debug("GHG/Unit counts:\n%s", raw["GHG/Unit"].str.strip().value_counts().to_string())
     return raw
 
 
@@ -294,7 +297,7 @@ def synthesise_ncv_rows(
             gcv_factor = gcv_ev_ref.get(ct)
 
         if km_factor is None and gcv_factor is None:
-            print(f"    WARNING: no reference for ({l2} | {l3} | {ct} | {uom}) — skipped")
+            logger.warning("No reference for (%s | %s | %s | %s), skipped", l2, l3, ct, uom)
             stats["no_ref"] += 1
             continue
 
@@ -328,10 +331,9 @@ def synthesise_ncv_rows(
     if synthetic_rows:
         df = pd.concat([df, pd.DataFrame(synthetic_rows)], ignore_index=True)
 
-    print(f"  km rows    added={stats['km_added']}  skipped(existing)={stats['km_skipped']}")
-    print(f"  GrossCV rows added={stats['gcv_added']}")
-    print(f"  Rows with no reference: {stats['no_ref']}")
-    print(f"  Total rows after synthesis: {len(df)}")
+    logger.info("NCV synthesis: km rows added=%d skipped(existing)=%d, GrossCV rows added=%d, "
+                "no reference=%d, total rows=%d",
+                stats['km_added'], stats['km_skipped'], stats['gcv_added'], stats['no_ref'], len(df))
     return df
 
 
@@ -476,9 +478,9 @@ def build_column_text_to_kwh_ef(df: pd.DataFrame, ghg_cf_col: str) -> dict:
         "Plug-in Hybrid Electric Vehicle": blend_ef,
     })
 
-    print(f"  kgCO2e/kWh factors resolved (Petrol={petrol_ef}, Diesel={diesel_ef}, Blend={blend_ef}):")
+    logger.info("kgCO2e/kWh factors resolved (Petrol=%s, Diesel=%s, Blend=%s)", petrol_ef, diesel_ef, blend_ef)
     for k, v in ct_to_kwh_ef.items():
-        print(f"    {k}: {v}")
+        logger.debug("  %s: %s", k, v)
 
     return ct_to_kwh_ef
 
@@ -598,6 +600,7 @@ def main_pipeline(dArgs: dict) -> str:
         "sheet_name": sheet_name,
     }.items() if not v]
     if missing:
+        logger.error("dArgs is missing required keys: %s", missing)
         return json.dumps({
             "status": "error",
             "error": f"dArgs is missing required keys: {missing}",
@@ -607,57 +610,64 @@ def main_pipeline(dArgs: dict) -> str:
     ghg_cf_col  = f"GHG Conversion Factor {factor_year}"
     manual_kwh_col  = f"Manual kWh Conversion Factor {factor_year}"
     applied_kwh_col = f"Applied kWh Conversion Factor {factor_year}"
+    logger.info("Cleaning pipeline started: raw_file=%s, sheet=%s, factor_year=%s",
+                raw_file, sheet_name, factor_year)
 
     # ------------------------------------------------------------------
     # Step 0: Detect header row
     # ------------------------------------------------------------------
     try:
-        print("Step 0: Detecting header row...")
+        logger.info("Step 0: Detecting header row...")
         consensus_row = detect_header_row(raw_file, sheet_name)
-        print(f"  Consensus header row: {consensus_row}")
+        logger.info("Consensus header row: %s", consensus_row)
     except Exception as e:
+        logger.exception("Step 0 (header detection) failed")
         return json.dumps({"status": "error", "error": f"Step 0 (header detection) failed: {e}"})
 
     # ------------------------------------------------------------------
     # Step 1: Load raw data
     # ------------------------------------------------------------------
     try:
-        print("Step 1: Loading raw GHG flat-format file...")
+        logger.info("Step 1: Loading raw GHG flat-format file...")
         raw = load_raw_data(raw_file, sheet_name, consensus_row, ghg_cf_col)
-        print(f"  Raw rows loaded: {len(raw)}")
+        logger.info("Raw rows loaded: %d", len(raw))
     except Exception as e:
+        logger.exception("Step 1 (load raw data) failed")
         return json.dumps({"status": "error", "error": f"Step 1 (load raw data) failed: {e}"})
 
     # ------------------------------------------------------------------
     # Step 1.5: Build reference lookups for NCV row synthesis
     # ------------------------------------------------------------------
     try:
-        print("Step 1.5: Building reference lookups for NCV row synthesis...")
+        logger.info("Step 1.5: Building reference lookups for NCV row synthesis...")
         km_co2e_ref              = build_km_co2e_ref(raw, ghg_cf_col)
         gcv_fuel_ref, bev_gcv_ef = build_gcv_fuel_ref(raw_file, sheet_name, consensus_row, ghg_cf_col)
         gcv_ev_ref               = build_gcv_ev_ref(gcv_fuel_ref, bev_gcv_ef)
-        print(f"  km kgCO2e reference entries : {len(km_co2e_ref)}")
-        print(f"  kWh (Gross CV) fuel entries : {len(gcv_fuel_ref)}")
-        print(f"  kWh (Gross CV) EV factors   : BEV={bev_gcv_ef}, PHEV={round(list(gcv_ev_ref.values())[1], 9)}")
+        logger.info("km kgCO2e reference entries: %d", len(km_co2e_ref))
+        logger.info("kWh (Gross CV) fuel entries: %d", len(gcv_fuel_ref))
+        logger.info("kWh (Gross CV) EV factors: BEV=%s, PHEV=%s",
+                    bev_gcv_ef, round(list(gcv_ev_ref.values())[1], 9))
     except Exception as e:
+        logger.exception("Step 1.5 (reference lookups) failed")
         return json.dumps({"status": "error", "error": f"Step 1.5 (reference lookups) failed: {e}"})
 
     # ------------------------------------------------------------------
     # Step 2: Synthesise NCV companion rows + add Error Types
     # ------------------------------------------------------------------
     try:
-        print("Step 2: Adding 'Error Types' and synthesising NCV companion rows...")
+        logger.info("Step 2: Adding 'Error Types' and synthesising NCV companion rows...")
         df = raw.copy().reset_index(drop=True)
         df = synthesise_ncv_rows(df, km_co2e_ref, gcv_fuel_ref, gcv_ev_ref, ghg_cf_col)
         df = add_error_types(df, ghg_cf_col)
     except Exception as e:
+        logger.exception("Step 2 (NCV synthesis / error types) failed")
         return json.dumps({"status": "error", "error": f"Step 2 (NCV synthesis / error types) failed: {e}"})
 
     # ------------------------------------------------------------------
     # Step 3: Manual kWh Conversion Factor
     # ------------------------------------------------------------------
     try:
-        print("Step 3: Building Manual kWh Conversion Factor...")
+        logger.info("Step 3: Building Manual kWh Conversion Factor...")
         df["Level 3_norm"] = df["Level 3"].apply(
             lambda v: str(v).strip() if pd.notna(v) else None
         )
@@ -685,44 +695,48 @@ def main_pipeline(dArgs: dict) -> str:
             lambda x: isinstance(x, (int, float)) and not isinstance(x, bool)
                       and not (isinstance(x, float) and np.isnan(x))
         ).sum()
-        print(f"  Numeric Manual kWh factors: {numeric_cnt}")
+        logger.info("Numeric Manual kWh factors: %d", numeric_cnt)
     except Exception as e:
+        logger.exception("Step 3 (manual kWh CF) failed")
         return json.dumps({"status": "error", "error": f"Step 3 (manual kWh CF) failed: {e}"})
 
     # ------------------------------------------------------------------
     # Step 4: Basic Logic - kWh Conversion Factor
     # ------------------------------------------------------------------
     try:
-        print("Step 4: Adding 'Basic Logic - kWh Conversion Factor'...")
+        logger.info("Step 4: Adding 'Basic Logic - kWh Conversion Factor'...")
         df["Basic Logic - kWh Conversion Factor"] = df.apply(basic_logic_kwh, axis=1)
     except Exception as e:
+        logger.exception("Step 4 (basic logic kWh) failed")
         return json.dumps({"status": "error", "error": f"Step 4 (basic logic kWh) failed: {e}"})
 
     # ------------------------------------------------------------------
     # Step 5: Build vehicle fuel-type kgCO2e/kWh lookup
     # ------------------------------------------------------------------
     try:
-        print("Step 5: Building vehicle fuel-type kgCO2e/kWh lookup...")
+        logger.info("Step 5: Building vehicle fuel-type kgCO2e/kWh lookup...")
         ct_to_kwh_ef = build_column_text_to_kwh_ef(df, ghg_cf_col)
     except Exception as e:
+        logger.exception("Step 5 (vehicle kWh lookup) failed")
         return json.dumps({"status": "error", "error": f"Step 5 (vehicle kWh lookup) failed: {e}"})
 
     # ------------------------------------------------------------------
     # Step 6: kgCO2e/kWh Factor per Fuel Type
     # ------------------------------------------------------------------
     try:
-        print("Step 6: Adding 'kgCO2e/kWh Factor per Fuel Type'...")
+        logger.info("Step 6: Adding 'kgCO2e/kWh Factor per Fuel Type'...")
         df["kgCO2e/kWh Factor per Fuel Type"] = df.apply(
             get_kwh_ef_per_fuel, axis=1, ct_to_kwh_ef=ct_to_kwh_ef, ghg_cf_col=ghg_cf_col
         )
     except Exception as e:
+        logger.exception("Step 6 (kgCO2e/kWh per fuel) failed")
         return json.dumps({"status": "error", "error": f"Step 6 (kgCO2e/kWh per fuel) failed: {e}"})
 
     # ------------------------------------------------------------------
     # Step 7: Convert Vehicle Unit to kWh
     # ------------------------------------------------------------------
     try:
-        print("Step 7: Adding 'Convert Vehicle Unit to kWh'...")
+        logger.info("Step 7: Adding 'Convert Vehicle Unit to kWh'...")
         df["Convert Vehicle Unit to kWh"] = df.apply(
             convert_vehicle_unit,
             axis=1,
@@ -732,39 +746,43 @@ def main_pipeline(dArgs: dict) -> str:
             ghg_cf_col=ghg_cf_col,
         )
     except Exception as e:
+        logger.exception("Step 7 (convert vehicle unit) failed")
         return json.dumps({"status": "error", "error": f"Step 7 (convert vehicle unit) failed: {e}"})
 
     # ------------------------------------------------------------------
     # Step 8: Applied kWh Conversion Factor
     # ------------------------------------------------------------------
     try:
-        print(f"Step 8: Adding '{applied_kwh_col}'...")
+        logger.info("Step 8: Adding '%s'...", applied_kwh_col)
         df[applied_kwh_col] = df.apply(
             applied_kwh, axis=1, manual_kwh_col=manual_kwh_col, ghg_cf_col=ghg_cf_col
         )
     except Exception as e:
+        logger.exception("Step 8 (applied kWh CF) failed")
         return json.dumps({"status": "error", "error": f"Step 8 (applied kWh CF) failed: {e}"})
 
     # ------------------------------------------------------------------
     # Step 9: Status
     # ------------------------------------------------------------------
     try:
-        print("Step 9: Adding 'Status'...")
+        logger.info("Step 9: Adding 'Status'...")
         df["Status"] = df.apply(assign_status, axis=1, ghg_cf_col=ghg_cf_col)
         excluded = int((df["Status"] == "Exclude").sum())
-        print(f"  Excluded: {excluded}")
+        logger.info("Excluded rows: %d", excluded)
     except Exception as e:
+        logger.exception("Step 9 (status) failed")
         return json.dumps({"status": "error", "error": f"Step 9 (status) failed: {e}"})
 
     # ------------------------------------------------------------------
     # Step 10: Write output
     # ------------------------------------------------------------------
     try:
-        print(f"\nStep 10: Writing -> {output_file}")
+        logger.info("Step 10: Writing -> %s", output_file)
         with pd.ExcelWriter(output_file, engine="openpyxl") as writer:
             df.to_excel(writer, sheet_name=sheet_name, index=False)
-        print("\nDone. Pipeline complete.")
+        logger.info("Cleaning pipeline complete: %d rows written", len(df))
     except Exception as e:
+        logger.exception("Step 10 (write output) failed")
         return json.dumps({"status": "error", "error": f"Step 10 (write output) failed: {e}"})
 
     included = int((df["Status"] == "Include").sum())

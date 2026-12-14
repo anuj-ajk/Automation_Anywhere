@@ -2,6 +2,10 @@ import json
 import csv
 from pathlib import Path
 
+from ghg_logging import get_logger
+
+logger = get_logger(__name__)
+
 
 def fill_csv_blanks(input_dict: dict) -> str:
     """
@@ -54,6 +58,8 @@ def fill_csv_blanks(input_dict: dict) -> str:
         with open(output_file, 'w', encoding='utf-8', newline='') as outfile:
             writer = csv.writer(outfile)
             writer.writerows(rows)
+        logger.debug("Filled %d blank(s) in %d row(s) of %s -> %s (SessionId %s)",
+                     blanks_filled, rows_processed, input_file, output_file, session_id)
         
         return json.dumps({
             "status": "success",
@@ -66,6 +72,7 @@ def fill_csv_blanks(input_dict: dict) -> str:
         })
         
     except Exception as e:
+        logger.exception("fill_csv_blanks failed for %s", input_dict.get("input_file"))
         return json.dumps({
             "status": "error",
             "error": str(e)

@@ -28,6 +28,7 @@ import pandas as pd
 import numpy as np
 import json
 import os
+from ghg_logging import get_logger
 from lookup_ref_config import (
     UOM_MAP, SCOPE_PREFIX, GROUP_ABBREV, CATNAME_ABBREV, SUBCAT_ABBREV,
     UOM_ABBREV, REFRIGERANT_NAMES_ORDERED, GASEOUS_CATEGORY_GROUP, GASEOUS_SUBCAT_MAP,
@@ -42,6 +43,8 @@ from lookup_ref_config import (
     BIOFUEL_CATNAME_ABBREV, BIOFUEL_GROUP, CATNAME_ABBREV_BY_GROUP, KWH_PER_GJ,
     VAN_CLASS_COLTEXT_TO_SUBCAT, OTHER_FUEL_EXTRA_ABBREV, OTHER_FUEL_EXTRA_UOMS,
 )
+
+logger = get_logger(__name__)
 
 CONFIG = {
     "SOURCE_FILE" : r"D:\ESG Client Data Aquisition\Work\GHG Cleaning\ghg-conversion-factors-2025-flat-format_clean_output.xlsx",
@@ -111,12 +114,13 @@ def validate_category_coverage(source_df, category_col, excluded_list, block_nam
         block_name: Name of the block (for logging)
     
     Returns:
-        None (prints warnings)
+        None (logs warnings)
     """
     excluded_rows = source_df[source_df[category_col].isin(excluded_list)]
     if len(excluded_rows) > 0:
-        print(f"  WARNING: {block_name} is excluding {len(excluded_rows)} rows with categories: {excluded_rows[category_col].unique().tolist()}")
-        print(f"           These rows MUST be added elsewhere to avoid data loss.")
+        logger.warning("%s is excluding %d rows with categories: %s. These rows MUST be added elsewhere "
+                       "to avoid data loss.", block_name, len(excluded_rows),
+                       excluded_rows[category_col].unique().tolist())
     return excluded_rows
 
 
@@ -131,13 +135,13 @@ def log_block_assembly(block_list, stage_name=""):
     Returns:
         Total number of rows across all blocks
     """
-    print(f"\n  {stage_name} Block counts:")
+    logger.debug("%s Block counts:", stage_name)
     total = 0
     for i, block in enumerate(block_list):
         block_len = len(block) if block is not None and len(block) > 0 else 0
-        print(f"    Block {i}: {block_len:4d} rows")
+        logger.debug("  Block %d: %4d rows", i, block_len)
         total += block_len
-    print(f"    TOTAL: {total} rows (before dedup)")
+    logger.info("%s TOTAL: %d rows (before dedup)", stage_name, total)
     return total
 
 # ===========================================================================
@@ -249,7 +253,7 @@ def build_biofuels(src):
         (src["Level 1"] == "Bioenergy") & (src["Level 2"] == "Biofuel"), "Level 3"
     ].dropna()) - set(BIOFUEL_CATNAME_ABBREV))
     if unmapped:
-        print(f"  WARNING: biofuels not in BIOFUEL_CATNAME_ABBREV, skipped: {unmapped}")
+        logger.warning("Biofuels not in BIOFUEL_CATNAME_ABBREV, skipped: %s", unmapped)
 
     df["Category Group"] = BIOFUEL_GROUP
     df["Category Name"]  = df["Level 3"]
@@ -895,6 +899,7 @@ def transform_ghg_factors(input_dict: dict) -> str:
         source_sheet = input_dict.get("source_sheet", CONFIG["SOURCE_SHEET"])
         output_file = input_dict.get("output_file", CONFIG["OUTPUT_FILE"])
         factor_year = input_dict.get("factor_year", CONFIG["FACTOR_YEAR"])
+        logger.info("Transform started: source=%s, sheet=%s, factor_year=%s", source_file, source_sheet, factor_year)
 
         metadata = {
             "steps_completed": [],
@@ -1135,9 +1140,9 @@ def transform_ghg_factors(input_dict: dict) -> str:
                 f"mapped to any output block; map them or add them to COVERAGE_IGNORE_* in "
                 f"lookup_ref_config.py. See metadata.unmapped_source_rows."
             )
-            print(f"\n  WARNING: {len(unmapped)} source rows not mapped:")
+            logger.warning("%d source rows not mapped to any output block:", len(unmapped))
             for item in unmapped_summary:
-                print(f"    {item['rows']:4d}  {item['Level 1']} | {item['Level 2']} | {item['Level 3']}")
+                logger.warning("  %4d  %s | %s | %s", item['rows'], item['Level 1'], item['Level 2'], item['Level 3'])
 
         # ===========================================================================
         # STEP 7: Combine all blocks
@@ -1151,7 +1156,7 @@ def transform_ghg_factors(input_dict: dict) -> str:
             # Fuels – other (not vehicle-related liquid/solid/bioenergy)
             # FIX #4: Track which rows are excluded to catch orphaned rows
             (lambda df: (
-                print(f"    df_liq rows excluded from general fuels: {len(df[df['Category Name'].isin(list(VEHICLE_FUEL_CATS.keys()) + ['Marine fuel oil','Marine gas oil','Aviation spirit','Aviation turbine fuel'])])} / {len(df)}") 
+                logger.debug("df_liq rows excluded from general fuels: %d / %d", len(df[df['Category Name'].isin(list(VEHICLE_FUEL_CATS.keys()) + ['Marine fuel oil','Marine gas oil','Aviation spirit','Aviation turbine fuel'])]), len(df))
                 or df[~df["Category Name"].isin(list(VEHICLE_FUEL_CATS.keys()) +
                                                 ["Marine fuel oil","Marine gas oil",
                                                 "Aviation spirit","Aviation turbine fuel"])]
@@ -1295,10 +1300,10 @@ def transform_ghg_factors(input_dict: dict) -> str:
         # NEW: Detailed breakdown for verification
         for scope in sorted(result["Scope"].unique()):
             scope_data = result[result["Scope"] == scope]
-            print(f"\n{scope}: {len(scope_data)} rows")
+            logger.info("%s: %d rows", scope, len(scope_data))
             scope_breakdown = scope_data.groupby("Category Group").size().sort_values(ascending=False)
             for cat_group, count in scope_breakdown.items():
-                print(f"  {cat_group:40s}: {count:4d} rows")
+                logger.info("  %-40s: %4d rows", cat_group, count)
 
         # ===========================================================================
         # STEP 10: Write to CSV
@@ -1309,6 +1314,7 @@ def transform_ghg_factors(input_dict: dict) -> str:
         for c in ("Conversion to tCO2e", "Conversion to kWh"):
             csv_out[c] = csv_out[c].map(format_factor)
         csv_out.to_csv(output_file, index=False)
+        logger.info("Transformed factors written: %s (%d rows)", output_file, len(result))
         
         metadata["steps_completed"].append("Write to CSV")
         metadata["output_file"] = output_file
@@ -1326,6 +1332,7 @@ def transform_ghg_factors(input_dict: dict) -> str:
         })
 
     except Exception as e:
+        logger.exception("Transform GHG factors failed")
         return json.dumps({
             "status": "error",
             "error": str(e),

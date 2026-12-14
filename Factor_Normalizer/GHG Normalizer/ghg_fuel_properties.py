@@ -3,6 +3,10 @@ from pathlib import Path
 
 import pandas as pd
 
+from ghg_logging import get_logger
+
+logger = get_logger(__name__)
+
 INPUT_FILE = r"D:\ESG Client Data Aquisition\Work\GHG Cleaning\ghg-conversion-factors-2024-full_set__for_advanced_users__v1_1.xlsx"
 SHEET_NAME = "Fuel properties"
 OUTPUT_FILE = r"D:\ESG Client Data Aquisition\Work\GHG Cleaning\GHG_Cleaning\Fuel_Properties_Normalized_2024.xlsx"
@@ -87,6 +91,7 @@ def normalize_fuel_properties(input_dict: dict) -> str:
         sheet_name = input_dict.get("sheet_name", SHEET_NAME)
         section_names = input_dict.get("section_names", SECTION_NAMES)
 
+        logger.info("Reading fuel properties: %s [%s]", path, sheet_name)
         df = pd.read_excel(path, sheet_name=sheet_name, header=None)
 
         tables = {
@@ -105,6 +110,8 @@ def normalize_fuel_properties(input_dict: dict) -> str:
                 table.to_excel(writer, sheet_name=name[:31], index=False)
 
             combined.to_excel(writer, sheet_name="All Fuel Properties", index=False)
+        logger.info("Fuel properties written: %s (%d rows; %s)", output_path, len(combined),
+                    {name: len(table) for name, table in tables.items()})
 
         return json.dumps({
             "status": "success",
@@ -114,6 +121,7 @@ def normalize_fuel_properties(input_dict: dict) -> str:
         })
 
     except Exception as exc:
+        logger.exception("Normalize fuel properties failed")
         return json.dumps({
             "status": "error",
             "error": str(exc)

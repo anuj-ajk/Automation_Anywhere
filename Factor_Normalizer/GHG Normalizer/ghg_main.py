@@ -1,6 +1,7 @@
 import json
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import pandas as pd
@@ -15,6 +16,9 @@ from ghg_transform_factors import transform_ghg_factors
 from ghg_dropdown_staging import build_dropdown_staging
 from ghg_db_loader import load_factor_files
 from esg_db import read_previous_year_factors
+from ghg_logging import configure_logging, get_logger
+
+logger = get_logger(__name__)
 
 REQUIRED_KEYS = [
     "factor_year",
@@ -103,14 +107,22 @@ def run_ghg_pipeline(input_dict: dict) -> str:
             - created_by: CreatedBy passed to the procedures (default "FactorNormalizer")
             - deactivate_missing: 1 to set IsActive = 0 on dropdown rows whose code
               is not in this year's factors (default 0)
+            - log_dir: Folder for ghg_normalizer.log (default GHG_LOG_DIR, else the
+              "logs" folder next to these scripts) (optional)
+            - log_level: Console log level, e.g. "DEBUG" (default INFO; the log
+              file always records DEBUG) (optional)
 
     Returns:
         str: JSON string with status (success / warning / error), the output
              path, warnings, each step's result and the year-on-year comparison
     """
+    if input_dict.get("log_dir") or input_dict.get("log_level"):
+        configure_logging(input_dict.get("log_dir"), input_dict.get("log_level"))
+    run_started = time.perf_counter()
     try:
         missing = [key for key in REQUIRED_KEYS if not input_dict.get(key)]
         if missing:
+            logger.error("input_dict is missing required keys: %s", missing)
             return json.dumps({
                 "status": "error",
                 "error": f"input_dict is missing required keys: {missing}",
@@ -128,6 +140,7 @@ def run_ghg_pipeline(input_dict: dict) -> str:
         db_connection = input_dict.get("db_connection")
         dropdown_output_dir = input_dict.get("dropdown_output_dir")
         if dropdown_output_dir and not db_connection:
+            logger.error("dropdown_output_dir needs db_connection")
             return json.dumps({
                 "status": "error",
                 "error": "dropdown_output_dir needs db_connection",
@@ -136,7 +149,13 @@ def run_ghg_pipeline(input_dict: dict) -> str:
         load_to_db = bool(input_dict.get("load_to_db", False))
         load_on_warning = bool(input_dict.get("load_on_warning", False))
         if load_to_db and not db_connection:
+            logger.error("load_to_db needs db_connection")
             return json.dumps({"status": "error", "error": "load_to_db needs db_connection"})
+
+        logger.info("GHG pipeline started: factor_year=%s, full_set_file=%s, flat_file=%s, transformed_file=%s, "
+                    "dropdown_output_dir=%s, load_to_db=%s, db=%s", factor_year, full_set_file, flat_file,
+                    transformed_file, dropdown_output_dir, load_to_db,
+                    f"{db_connection.get('host')}/{db_connection.get('database', 'esgdb')}" if db_connection else None)
 
         warnings = []
         with tempfile.TemporaryDirectory(prefix="ghg_", ignore_cleanup_errors=True) as temp_dir:
@@ -166,11 +185,17 @@ def run_ghg_pipeline(input_dict: dict) -> str:
 
             step_results = []
             for number, (name, func, step_args) in enumerate(steps, start=1):
-                print(f"\n{'=' * 70}\nSTEP {number}: {name}\n{'=' * 70}")
+                logger.info("=" * 70)
+                logger.info("STEP %d: %s", number, name)
+                logger.info("=" * 70)
+                step_started = time.perf_counter()
                 step_result = json.loads(func(step_args))
                 step_results.append({"step": number, "name": name, **step_result})
+                logger.info("STEP %d finished: %s in %.1fs", number, step_result.get("status"),
+                            time.perf_counter() - step_started)
 
                 if step_result.get("status") not in ("success", "warning"):
+                    logger.error("Step %d (%s) failed: %s", number, name, step_result.get("error"))
                     return json.dumps({
                         "status": "error",
                         "error": f"Step {number} ({name}) failed: {step_result.get('error')}",
@@ -184,7 +209,8 @@ def run_ghg_pipeline(input_dict: dict) -> str:
         if db_connection:
             previous_year, previous_factors = read_previous_year_factors(db_connection, factor_year, previous_factor_year)
             if previous_year and len(previous_factors):
-                print(f"\nComparing with FactorYear {previous_year} in GHGEmissionFactor ({len(previous_factors)} rows)")
+                logger.info("Comparing with FactorYear %s in GHGEmissionFactor (%d rows)",
+                            previous_year, len(previous_factors))
                 year_on_year = compare_with_previous_year(
                     transformed_file, previous_factors, previous_year, yoy_threshold_pct)
                 if year_on_year["flagged_groups"]:
@@ -203,7 +229,10 @@ def run_ghg_pipeline(input_dict: dict) -> str:
 
         if dropdown_output_dir:
             name = "Build Dropdown Staging CSVs"
-            print(f"\n{'=' * 70}\nSTEP 4: {name}\n{'=' * 70}")
+            logger.info("=" * 70)
+            logger.info("STEP 4: %s", name)
+            logger.info("=" * 70)
+            step_started = time.perf_counter()
             step_result = json.loads(build_dropdown_staging({
                 "factor_year": factor_year,
                 "transformed_file": transformed_file,
@@ -212,7 +241,9 @@ def run_ghg_pipeline(input_dict: dict) -> str:
                 "previous_factor_year": previous_year,
             }))
             step_results.append({"step": 4, "name": name, **step_result})
+            logger.info("STEP 4 finished: %s in %.1fs", step_result.get("status"), time.perf_counter() - step_started)
             if step_result.get("status") not in ("success", "warning"):
+                logger.error("Step 4 (%s) failed: %s", name, step_result.get("error"))
                 return json.dumps({
                     "status": "error",
                     "error": f"Step 4 ({name}) failed: {step_result.get('error')}",
@@ -224,8 +255,12 @@ def run_ghg_pipeline(input_dict: dict) -> str:
 
         if load_to_db:
             name = "Load to esgdb"
-            print(f"\n{'=' * 70}\nSTEP 5: {name}\n{'=' * 70}")
+            logger.info("=" * 70)
+            logger.info("STEP 5: %s", name)
+            logger.info("=" * 70)
+            step_started = time.perf_counter()
             if warnings and not load_on_warning:
+                logger.warning("Step 5 skipped: %d earlier warning(s) and load_on_warning is false", len(warnings))
                 step_results.append({"step": 5, "name": name, "status": "skipped",
                                      "reason": "earlier warnings; review them or set load_on_warning"})
                 warnings.append("Step 5: load to esgdb skipped because of the warnings above")
@@ -243,7 +278,10 @@ def run_ghg_pipeline(input_dict: dict) -> str:
                     "deactivate_missing": input_dict.get("deactivate_missing", 0),
                 }))
                 step_results.append({"step": 5, "name": name, **step_result})
+                logger.info("STEP 5 finished: %s in %.1fs", step_result.get("status"),
+                            time.perf_counter() - step_started)
                 if step_result.get("status") not in ("success", "warning"):
+                    logger.error("Step 5 (%s) failed: %s", name, step_result.get("error"))
                     return json.dumps({
                         "status": "error",
                         "error": f"Step 5 ({name}) failed: {step_result.get('error')}",
@@ -253,7 +291,9 @@ def run_ghg_pipeline(input_dict: dict) -> str:
                 warnings += [f"Step 5: {w}" for w in step_result.get("metadata", {}).get("warnings", [])]
 
         for w in warnings:
-            print(f"WARNING: {w}")
+            logger.warning(w)
+        logger.info("GHG pipeline finished: %s, %d warning(s), %.1fs", "warning" if warnings else "success",
+                    len(warnings), time.perf_counter() - run_started)
 
         return json.dumps({
             "status": "warning" if warnings else "success",
@@ -267,6 +307,7 @@ def run_ghg_pipeline(input_dict: dict) -> str:
         }, default=str)
 
     except Exception as e:
+        logger.exception("GHG pipeline failed")
         return json.dumps({
             "status": "error",
             "error": str(e),
@@ -290,5 +331,7 @@ if __name__ == "__main__":
         "dropdown_output_dir": r"D:\Automation_Anywhere\Factor_Normalizer\Output\Dropdown Staging",
         "load_to_db": True,
         "created_by": "factor.normalizer",
+        "log_dir": r"D:\Automation_Anywhere\Factor_Normalizer\Logs",
+        "log_level": "INFO",
     })
     print(json.dumps(json.loads(result), indent=2))

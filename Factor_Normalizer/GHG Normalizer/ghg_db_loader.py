@@ -7,6 +7,9 @@ from pathlib import Path
 
 import esg_db
 from add_session_id import fill_csv_blanks
+from ghg_logging import get_logger
+
+logger = get_logger(__name__)
 
 
 @dataclass(frozen=True)
@@ -64,6 +67,7 @@ def _read_mapped(cleaned_csv: Path, spec: LoadSpec) -> tuple:
 
 def _proc_message(conn, name: str, in_args: list) -> str:
     message = str((esg_db.call_proc(conn, name, in_args, 1) or [None])[0] or "")
+    logger.info("%s returned: %s", name, message)
     if not message.strip().upper().startswith(("SUCCESS", "WARNING")):
         raise RuntimeError(f"{name} reported a failure: {message or 'no message returned'}")
     return message
@@ -103,6 +107,7 @@ def load_factor_files(input_dict: dict) -> str:
         missing = [k for k in ("db_connection", "factor_year") if not input_dict.get(k)]
         missing += [f"db_connection.{k}" for k in esg_db.missing_connection_keys(db_connection)] if db_connection else []
         if missing:
+            logger.error("input_dict is missing required keys: %s", missing)
             return json.dumps({"status": "error", "error": f"input_dict is missing required keys: {missing}"})
 
         factor_year = int(input_dict["factor_year"])
@@ -125,6 +130,8 @@ def load_factor_files(input_dict: dict) -> str:
         if len(session_id) > 10:
             return json.dumps({"status": "error", "error": f"session_id longer than 10 characters: {session_id}"})
 
+        logger.info("Loading factor year %s to esgdb: SessionId %s, transformed_file=%s, dropdown tables=%s",
+                    factor_year, session_id, transformed_file, list(dropdown_files))
         jobs = ([(GHG_SPEC, transformed_file)] if transformed_file else []) + \
                [(DROPDOWN_SPECS[t], dropdown_files[t]) for t in DROPDOWN_SPECS if t in dropdown_files]
 
@@ -148,7 +155,8 @@ def load_factor_files(input_dict: dict) -> str:
                 def load(spec, columns, rows):
                     esg_db.delete_staging_rows(conn, spec.staging_table, session_id)
                     loaded[spec.staging_table] = esg_db.bulk_insert(conn, spec.staging_table, columns, rows, chunk_size)
-                    print(f"  {spec.staging_table}: {loaded[spec.staging_table]} row(s) inserted (SessionId {session_id})")
+                    logger.info("%s: %d row(s) inserted (SessionId %s)", spec.staging_table,
+                                loaded[spec.staging_table], session_id)
 
                 ghg = [p for p in prepared if p[0] is GHG_SPEC]
                 if ghg:
@@ -156,7 +164,6 @@ def load_factor_files(input_dict: dict) -> str:
                         load(*ghg[0])
                         messages["LoadGHGData"] = _proc_message(
                             conn, "LoadGHGData", [session_id, created_by, f"DESNZ - {factor_year}", factor_year])
-                    print(f"  LoadGHGData: {messages['LoadGHGData']}")
 
                 dropdowns = [p for p in prepared if p[0] is not GHG_SPEC]
                 if dropdowns:
@@ -165,11 +172,12 @@ def load_factor_files(input_dict: dict) -> str:
                             load(*item)
                         messages["LoadFactorDropdowns"] = _proc_message(
                             conn, "LoadFactorDropdowns", [session_id, created_by, factor_year, deactivate_missing])
-                    print(f"  LoadFactorDropdowns: {messages['LoadFactorDropdowns']}")
             finally:
                 conn.close()
 
         warnings = [f"{name}: {msg}" for name, msg in messages.items() if msg.strip().upper().startswith("WARNING")]
+        for w in warnings:
+            logger.warning(w)
         return json.dumps({
             "status": "warning" if warnings else "success",
             "result": {"session_id": session_id, "rows_loaded": loaded, "procedure_messages": messages},
@@ -177,6 +185,7 @@ def load_factor_files(input_dict: dict) -> str:
         })
 
     except Exception as e:
+        logger.exception("Load to esgdb failed")
         return json.dumps({"status": "error", "error": str(e), "error_type": type(e).__name__})
 
 

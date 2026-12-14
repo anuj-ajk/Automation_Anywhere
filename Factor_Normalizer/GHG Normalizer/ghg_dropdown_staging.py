@@ -5,6 +5,9 @@ from pathlib import Path
 import pandas as pd
 
 import esg_db
+from ghg_logging import get_logger
+
+logger = get_logger(__name__)
 
 OTHER_FUEL_GROUPS = {
     "Other_Fuel",
@@ -47,6 +50,7 @@ def read_current_tables(db_connection: dict) -> dict:
         for table, sql in CURRENT_TABLE_QUERIES.items():
             columns = sql.split("SELECT ", 1)[1].split(" FROM", 1)[0].replace("`", "").split(", ")
             tables[table] = pd.DataFrame(esg_db.query(conn, sql), columns=columns)
+            logger.debug("Read %d row(s) from %s", len(tables[table]), table)
         return tables
     finally:
         conn.close()
@@ -101,16 +105,19 @@ def build_dropdown_staging(input_dict: dict) -> str:
     try:
         missing = [k for k in ("factor_year", "transformed_file", "db_connection", "output_dir") if not input_dict.get(k)]
         if missing:
+            logger.error("input_dict is missing required keys: %s", missing)
             return json.dumps({"status": "error", "error": f"input_dict is missing required keys: {missing}"})
         db_connection = input_dict["db_connection"]
         if not isinstance(db_connection, dict):
             return json.dumps({"status": "error", "error": "db_connection must be a dict"})
         missing = esg_db.missing_connection_keys(db_connection)
         if missing:
+            logger.error("db_connection is missing required keys: %s", missing)
             return json.dumps({"status": "error", "error": f"db_connection is missing required keys: {missing}"})
 
         year = int(input_dict["factor_year"])
         output_dir = Path(input_dict["output_dir"])
+        logger.info("Building dropdown staging CSVs for %s in %s", year, output_dir)
         previous_year, previous_factors = esg_db.read_previous_year_factors(
             db_connection, year, input_dict.get("previous_factor_year"))
         source_reference = input_dict.get("source_reference", f"DESNZ - {year}")
@@ -220,10 +227,12 @@ def build_dropdown_staging(input_dict: dict) -> str:
             out.to_csv(path, index=False, na_rep=NULL, encoding="utf-8", lineterminator="\n")
             files[table] = str(path)
             counts[table] = out["ChangeType"].value_counts().to_dict()
+            logger.info("%s: %d row(s) %s -> %s", table, len(out), counts[table], path)
 
         review_path = output_dir / f"Dropdown_Review_{year}.csv"
         pd.DataFrame(review, columns=list(factors.columns)).to_csv(review_path, index=False, encoding="utf-8", lineterminator="\n")
         files["review"] = str(review_path)
+        logger.info("New codes for review: %d -> %s", len(review), review_path)
 
         warnings = []
         if review:
@@ -235,6 +244,8 @@ def build_dropdown_staging(input_dict: dict) -> str:
             which = f"FactorYear {previous_year}" if previous_year else f"any year before {year}"
             warnings.append(f"No factors for {which} in GHGEmissionFactor: new codes were not detected")
 
+        for w in warnings:
+            logger.warning(w)
         return json.dumps({
             "status": "warning" if warnings else "success",
             "result": {"files": files, "row_counts": counts, "new_codes_for_review": len(review),
@@ -243,6 +254,7 @@ def build_dropdown_staging(input_dict: dict) -> str:
         }, default=str)
 
     except Exception as e:
+        logger.exception("Build dropdown staging failed")
         return json.dumps({"status": "error", "error": str(e), "error_type": type(e).__name__})
 
 

@@ -41,3 +41,7 @@ desktop.ini
 SECR_AIResponse/logs/
 SECR_AIResponse/**/__pycache__/
 DB_Insertion/tests/work/
+
+# GHG Normalizer run logs
+Factor_Normalizer/GHG Normalizer/logs/
+Factor_Normalizer/Logs/
