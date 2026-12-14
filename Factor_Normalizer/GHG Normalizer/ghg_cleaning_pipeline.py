@@ -175,6 +175,7 @@ def load_raw_data(raw_file: str, sheet_name: str, consensus_row: int, ghg_cf_col
     )
     raw = raw[expected_cols].copy()
     raw[ghg_cf_col] = pd.to_numeric(raw[ghg_cf_col], errors="coerce")
+    raw["Column Text"] = canonical_case(raw["Column Text"], "Column Text")
 
     _raw_units = raw["GHG/Unit"].dropna().unique().tolist()
     logger.debug("Unique GHG/Unit values in raw file (%d): %s", len(_raw_units), _raw_units)
@@ -183,6 +184,22 @@ def load_raw_data(raw_file: str, sheet_name: str, consensus_row: int, ghg_cf_col
     logger.info("Rows after GHG/Unit filter: %d", len(raw))
     logger.debug("GHG/Unit counts:\n%s", raw["GHG/Unit"].str.strip().value_counts().to_string())
     return raw
+
+
+def canonical_case(values: pd.Series, column: str) -> pd.Series:
+    """
+    Give values that differ only in letter case one spelling, the most common.
+    DESNZ writes "Average Laden" on the HGV kWh (Net CV) rows but "Average laden"
+    on the kg CO2e rows; the lookups match exactly, so without this the HGV
+    average-laden NCV rows found no km / Gross CV reference.
+    """
+    stripped = values.str.strip()
+    present = stripped.dropna()
+    spelling = present.groupby(present.str.lower()).agg(lambda s: s.value_counts().index[0])
+    canon = stripped.str.lower().map(spelling).where(stripped.notna(), stripped)
+    for old, new in sorted(set(zip(stripped[canon != stripped].dropna(), canon[canon != stripped].dropna()))):
+        logger.info("%s: '%s' spelt as '%s' (%d rows)", column, old, new, int((stripped == old).sum()))
+    return canon
 
 
 def build_km_co2e_ref(raw: pd.DataFrame, ghg_cf_col: str) -> dict:
