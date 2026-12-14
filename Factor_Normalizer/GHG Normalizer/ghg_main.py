@@ -82,11 +82,16 @@ def run_ghg_pipeline(input_dict: dict) -> str:
     The intermediate fuel properties and cleaned flat files are written to a
     temporary folder that is removed when the function returns.
 
-    Two checks can turn a completed run into status "warning":
+    A completed run is "warning" only for problems a person has to resolve, and
+    then step 5 is skipped unless load_on_warning is set:
       - source rows that no output block picked up (new or renamed fuels,
         refrigerants, vehicle types), reported by step 3
-      - year-on-year differences against the previous factor year already in
-        GHGEmissionFactor, when db_connection is given
+      - step 4: a new fuel with several codes for one dropdown option, or existing
+        dropdown rows whose code is gone (not a warning with deactivate_missing = 1)
+      - step 5: a procedure that returns a WARNING message
+    The year-on-year comparison with the previous factor year in
+    GHGEmissionFactor and new codes the dropdowns don't offer are written to the
+    log only: they are expected when DESNZ or the transform adds factors.
 
     Args:
         input_dict (dict): Parameters:
@@ -105,8 +110,8 @@ def run_ghg_pipeline(input_dict: dict) -> str:
               which reads the current dropdown / reference rows (optional)
             - dropdown_output_dir: Folder for the Staging_* CSVs (optional)
             - load_to_db: true to run step 5; needs db_connection (default false)
-            - load_on_warning: run step 5 even when steps 1-4 or the year-on-year
-              check raised warnings (default false: skip the load)
+            - load_on_warning: run step 5 even when steps 1-4 raised warnings
+              (default false: skip the load)
             - session_id: SessionId of the staging rows (default today, ddMMyyyy)
             - created_by: CreatedBy passed to the procedures (default "FactorNormalizer")
             - deactivate_missing: 1 to set IsActive = 0 on dropdown rows whose code
@@ -214,27 +219,17 @@ def run_ghg_pipeline(input_dict: dict) -> str:
                             year_on_year["rows_current"], len(year_on_year["flagged_groups"]),
                             len(year_on_year["removed_references"]), len(year_on_year["added_references"]))
                 for g in year_on_year["flagged_groups"]:
-                    logger.warning("Year-on-year flagged: %s / %s: %s -> %s (%s%%)", g["Scope"],
-                                   g["Category Group"], g["previous"], g["current"], g["change_pct"])
+                    logger.info("Year-on-year change over %s%%: %s / %s: %s -> %s (%s%%)", yoy_threshold_pct,
+                                g["Scope"], g["Category Group"], g["previous"], g["current"], g["change_pct"])
                 if year_on_year["removed_references"]:
-                    logger.warning("Unique References removed since %s: %s", previous_year,
-                                   year_on_year["removed_references"])
+                    logger.info("Unique References removed since %s: %s", previous_year,
+                                year_on_year["removed_references"])
                 if year_on_year["added_references"]:
                     logger.info("Unique References added since %s: %s", previous_year,
                                 year_on_year["added_references"])
-                if year_on_year["flagged_groups"]:
-                    groups = [f"{g['Scope']} / {g['Category Group']} ({g['previous']} -> {g['current']})"
-                              for g in year_on_year["flagged_groups"]]
-                    warnings.append(f"Year-on-year row count change over {yoy_threshold_pct}% "
-                                    f"against {previous_year}: {groups}")
-                if year_on_year["removed_references"]:
-                    warnings.append(
-                        f"{len(year_on_year['removed_references'])} Unique References from {previous_year} "
-                        f"are missing (listed in the log file)"
-                    )
             else:
                 which = f"FactorYear {previous_factor_year}" if previous_factor_year else f"any year before {factor_year}"
-                warnings.append(f"No factors for {which} in GHGEmissionFactor: year-on-year check not run")
+                logger.info("No factors for %s in GHGEmissionFactor: year-on-year check not run", which)
 
         if dropdown_output_dir:
             name = "Build Dropdown Staging CSVs"
@@ -248,6 +243,7 @@ def run_ghg_pipeline(input_dict: dict) -> str:
                 "db_connection": db_connection,
                 "output_dir": dropdown_output_dir,
                 "previous_factor_year": previous_year,
+                "deactivate_missing": input_dict.get("deactivate_missing", 0),
             }))
             step_results.append({"step": 4, "name": name, **step_result})
             logger.info("STEP 4 finished: %s in %.1fs", step_result.get("status"), time.perf_counter() - step_started)
@@ -255,8 +251,7 @@ def run_ghg_pipeline(input_dict: dict) -> str:
             if step_result.get("status") not in ("success", "warning"):
                 logger.error("Step 4 (%s) failed: %s", name, step_result.get("error"))
                 return _error(f"Step 4 ({name}) failed: {step_result.get('error')}")
-            warnings += [f"Step 4: {w}" for w in step_result.get("metadata", {}).get("warnings", [])
-                         if not w.startswith("No factors for")]
+            warnings += [f"Step 4: {w}" for w in step_result.get("metadata", {}).get("warnings", [])]
 
         if load_to_db:
             name = "Load to esgdb"
@@ -323,6 +318,7 @@ if __name__ == "__main__":
         },
         "dropdown_output_dir": r"D:\Automation_Anywhere\Factor_Normalizer\Output\Dropdown Staging",
         "load_to_db": True,
+        "deactivate_missing": 1,
         "created_by": "factor.normalizer",
         "log_dir": r"D:\Automation_Anywhere\Factor_Normalizer\Logs",
         "log_level": "INFO",

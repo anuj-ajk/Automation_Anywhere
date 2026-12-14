@@ -71,6 +71,29 @@ def _change_type(flag) -> str:
     return "code_missing" if flag == 0 else "existing"
 
 
+def _code_unit(code: str) -> str:
+    return str(code).rsplit("_", 1)[-1]
+
+
+NOT_SELECTABLE = "not selectable"
+NOT_OFFERED = "not offered"
+AMBIGUOUS = "needs a choice"
+
+
+def _review_reason(group: str, units: str, code: str, used_units: set) -> tuple:
+    """
+    Why a new code got no dropdown row, as (kind, text). Only AMBIGUOUS needs a person;
+    the others are expected and are written to the review file for reference only.
+    """
+    if _code_unit(code) not in used_units:
+        return NOT_SELECTABLE, f"no dropdown option uses {units} codes (_{_code_unit(code)})"
+    if group in OTHER_FUEL_GROUPS and units == "kg":
+        return NOT_SELECTABLE, "fuel weights in kg are calculated with the tonnes code"
+    if group in OTHER_FUEL_GROUPS and units in FUEL_UNIT_TO_MEASUREMENT:
+        return AMBIGUOUS, "more than one new code for this fuel and unit: choose the one the dropdown uses"
+    return NOT_OFFERED, "the dropdowns offer no option for this vehicle / fuel / unit"
+
+
 def build_dropdown_staging(input_dict: dict) -> str:
     """
     Build the Staging_RefUniqueCode_* and Staging_Dropdown_* CSV files for one
@@ -85,7 +108,17 @@ def build_dropdown_staging(input_dict: dict) -> str:
     Codes that are new this year (not in the previous factor year in
     GHGEmissionFactor and not in any Ref
     table) are added as ChangeType "new" when a rule can label them (refrigerants;
-    other fuels in tonnes or litres); everything else new goes to the review file.
+    other fuels in tonnes or litres); everything else new goes to the review file
+    with a Kind and Reason:
+      - "not selectable": the unit is never used by a dropdown (km, tonne.km,
+        kWh (Net CV) codes; fuel kg, which is calculated with the tonnes code)
+      - "not offered": the dropdowns have no option for it today (HGV laden
+        levels other than average, fuels in kWh / GJ, ...); adding one is a
+        change to what users can pick, not part of the yearly load
+      - "needs a choice": a new fuel has several codes for tonnes or litres, so
+        the rule can't tell which one its dropdown row should use
+    Only "needs a choice" rows, and existing rows whose code is gone this year
+    (unless deactivate_missing is 1, which deactivates them), are warnings.
 
     Args:
         input_dict (dict): Parameters:
@@ -98,6 +131,8 @@ def build_dropdown_staging(input_dict: dict) -> str:
               (default: the latest FactorYear below factor_year); with no
               previous year in esgdb no codes are treated as new (optional)
             - source_reference: SourceReference for new rows (default "DESNZ - <year>")
+            - deactivate_missing: 1 when the load will deactivate rows whose code is
+              not in this year's factors; those rows are then not a warning (default 0)
 
     Returns:
         str: JSON string with status, the files written and row counts
@@ -175,6 +210,7 @@ def build_dropdown_staging(input_dict: dict) -> str:
             previous_codes = set(previous_factors["Unique Reference"].dropna().astype(str))
             known_codes = set(ref_other["ReferenceCode"]) | set(ref_transport["ReferenceCode"])
             new_rows = factors[~factors["Unique Reference"].isin(previous_codes | known_codes)]
+            used_units = {_code_unit(c) for c in known_codes if c}
 
             fuel_name_counts = new_rows.groupby(["Category Group", "Category Name", "Units"]).size()
             for r in new_rows.itertuples(index=False):
@@ -187,7 +223,8 @@ def build_dropdown_staging(input_dict: dict) -> str:
                     labels = ("Fuel", FUEL_UNIT_TO_MEASUREMENT[units])
 
                 if labels is None:
-                    review.append(dict(zip(factors.columns, r)))
+                    kind, reason = _review_reason(group, units, code, used_units)
+                    review.append({**dict(zip(factors.columns, r)), "Kind": kind, "Reason": reason})
                     continue
                 source, measurements = labels
                 for measurement in measurements:
@@ -230,25 +267,36 @@ def build_dropdown_staging(input_dict: dict) -> str:
             logger.info("%s: %d row(s) %s -> %s", table, len(out), counts[table], path)
 
         review_path = output_dir / f"Dropdown_Review_{year}.csv"
-        pd.DataFrame(review, columns=list(factors.columns)).to_csv(review_path, index=False, encoding="utf-8", lineterminator="\n")
+        review_df = pd.DataFrame(review, columns=list(factors.columns) + ["Kind", "Reason"])
+        review_df.to_csv(review_path, index=False, encoding="utf-8", lineterminator="\n")
         files["review"] = str(review_path)
-        logger.info("New codes for review: %d -> %s", len(review), review_path)
+        review_counts = review_df.groupby(["Kind", "Reason"]).size()
+        logger.info("New codes without a dropdown row: %d -> %s", len(review_df), review_path)
+        for (kind, reason), n in review_counts.items():
+            logger.info("  %4d %s: %s", n, kind, reason)
 
         warnings = []
-        if review:
-            warnings.append(f"{len(review)} new factor codes need a dropdown label chosen by hand (see {review_path.name})")
+        ambiguous = int((review_df["Kind"] == AMBIGUOUS).sum())
+        if ambiguous:
+            warnings.append(f"{ambiguous} new fuel codes need a choice of which code the dropdown uses "
+                            f"(Kind '{AMBIGUOUS}' in {review_path.name})")
         missing_codes = sum(c.get("code_missing", 0) for c in counts.values())
         if missing_codes:
-            warnings.append(f"{missing_codes} existing dropdown/ref rows point at codes not in the {year} factors")
+            message = f"{missing_codes} existing dropdown/ref rows point at codes not in the {year} factors"
+            if int(input_dict.get("deactivate_missing", 0)):
+                logger.info("%s; the load deactivates them (deactivate_missing = 1)", message)
+            else:
+                warnings.append(f"{message}; set deactivate_missing to 1 to deactivate them on load")
         if not previous_year or not len(previous_factors):
             which = f"FactorYear {previous_year}" if previous_year else f"any year before {year}"
-            warnings.append(f"No factors for {which} in GHGEmissionFactor: new codes were not detected")
+            logger.info("No factors for %s in GHGEmissionFactor: new codes were not detected", which)
 
         for w in warnings:
             logger.warning(w)
         return json.dumps({
             "status": "warning" if warnings else "success",
-            "result": {"files": files, "row_counts": counts, "new_codes_for_review": len(review),
+            "result": {"files": files, "row_counts": counts, "new_codes_without_dropdown": len(review_df),
+                       "new_codes_needing_a_choice": ambiguous,
                        "previous_factor_year": previous_year},
             "metadata": {"warnings": warnings},
         }, default=str)
