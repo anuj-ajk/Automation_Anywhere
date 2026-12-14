@@ -1138,7 +1138,7 @@ def transform_ghg_factors(input_dict: dict) -> str:
             metadata["warnings"].append(
                 f"{len(unmapped)} source rows ({len(unmapped_summary)} Level 1/2/3 groups) were not "
                 f"mapped to any output block; map them or add them to COVERAGE_IGNORE_* in "
-                f"lookup_ref_config.py. See metadata.unmapped_source_rows."
+                f"lookup_ref_config.py. They are listed in the log file."
             )
             logger.warning("%d source rows not mapped to any output block:", len(unmapped))
             for item in unmapped_summary:

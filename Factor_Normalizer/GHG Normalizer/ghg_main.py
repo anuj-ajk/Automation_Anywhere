@@ -16,7 +16,7 @@ from ghg_transform_factors import transform_ghg_factors
 from ghg_dropdown_staging import build_dropdown_staging
 from ghg_db_loader import load_factor_files
 from esg_db import read_previous_year_factors
-from ghg_logging import configure_logging, get_logger
+from ghg_logging import configure_logging, get_logger, log_file_path
 
 logger = get_logger(__name__)
 
@@ -67,6 +67,10 @@ def compare_with_previous_year(current_file: str, prev: pd.DataFrame, previous_y
     }
 
 
+def _error(message: str) -> str:
+    return json.dumps({"status": "error", "error": message, "log_file": log_file_path()})
+
+
 def run_ghg_pipeline(input_dict: dict) -> str:
     """
     Run the GHG factor normalizer in sequence, each step feeding the next:
@@ -113,8 +117,11 @@ def run_ghg_pipeline(input_dict: dict) -> str:
               file always records DEBUG) (optional)
 
     Returns:
-        str: JSON string with status (success / warning / error), the output
-             path, warnings, each step's result and the year-on-year comparison
+        str: JSON string kept short for the bot:
+             {"status": "success" | "warning", "transformed_factors_file": ...,
+              "warnings": [...], "log_file": ...}
+             or {"status": "error", "error": ..., "log_file": ...}.
+             Each step's full result and the year-on-year detail go to the log file.
     """
     if input_dict.get("log_dir") or input_dict.get("log_level"):
         configure_logging(input_dict.get("log_dir"), input_dict.get("log_level"))
@@ -123,10 +130,7 @@ def run_ghg_pipeline(input_dict: dict) -> str:
         missing = [key for key in REQUIRED_KEYS if not input_dict.get(key)]
         if missing:
             logger.error("input_dict is missing required keys: %s", missing)
-            return json.dumps({
-                "status": "error",
-                "error": f"input_dict is missing required keys: {missing}",
-            })
+            return _error(f"input_dict is missing required keys: {missing}")
 
         factor_year = int(input_dict["factor_year"])
         full_set_file = input_dict["full_set_file"]
@@ -141,16 +145,13 @@ def run_ghg_pipeline(input_dict: dict) -> str:
         dropdown_output_dir = input_dict.get("dropdown_output_dir")
         if dropdown_output_dir and not db_connection:
             logger.error("dropdown_output_dir needs db_connection")
-            return json.dumps({
-                "status": "error",
-                "error": "dropdown_output_dir needs db_connection",
-            })
+            return _error("dropdown_output_dir needs db_connection")
 
         load_to_db = bool(input_dict.get("load_to_db", False))
         load_on_warning = bool(input_dict.get("load_on_warning", False))
         if load_to_db and not db_connection:
             logger.error("load_to_db needs db_connection")
-            return json.dumps({"status": "error", "error": "load_to_db needs db_connection"})
+            return _error("load_to_db needs db_connection")
 
         logger.info("GHG pipeline started: factor_year=%s, full_set_file=%s, flat_file=%s, transformed_file=%s, "
                     "dropdown_output_dir=%s, load_to_db=%s, db=%s", factor_year, full_set_file, flat_file,
@@ -193,18 +194,13 @@ def run_ghg_pipeline(input_dict: dict) -> str:
                 step_results.append({"step": number, "name": name, **step_result})
                 logger.info("STEP %d finished: %s in %.1fs", number, step_result.get("status"),
                             time.perf_counter() - step_started)
+                logger.debug("STEP %d result: %s", number, json.dumps(step_result, default=str))
 
                 if step_result.get("status") not in ("success", "warning"):
                     logger.error("Step %d (%s) failed: %s", number, name, step_result.get("error"))
-                    return json.dumps({
-                        "status": "error",
-                        "error": f"Step {number} ({name}) failed: {step_result.get('error')}",
-                        "failed_step": number,
-                        "metadata": {"steps": step_results},
-                    }, default=str)
+                    return _error(f"Step {number} ({name}) failed: {step_result.get('error')}")
                 warnings += [f"Step {number}: {w}" for w in step_result.get("metadata", {}).get("warnings", [])]
 
-        year_on_year = None
         previous_year = None
         if db_connection:
             previous_year, previous_factors = read_previous_year_factors(db_connection, factor_year, previous_factor_year)
@@ -213,6 +209,19 @@ def run_ghg_pipeline(input_dict: dict) -> str:
                             previous_year, len(previous_factors))
                 year_on_year = compare_with_previous_year(
                     transformed_file, previous_factors, previous_year, yoy_threshold_pct)
+                logger.info("Year-on-year: %d rows in %s, %d rows now; %d group(s) flagged, "
+                            "%d reference(s) removed, %d added", year_on_year["rows_previous"], previous_year,
+                            year_on_year["rows_current"], len(year_on_year["flagged_groups"]),
+                            len(year_on_year["removed_references"]), len(year_on_year["added_references"]))
+                for g in year_on_year["flagged_groups"]:
+                    logger.warning("Year-on-year flagged: %s / %s: %s -> %s (%s%%)", g["Scope"],
+                                   g["Category Group"], g["previous"], g["current"], g["change_pct"])
+                if year_on_year["removed_references"]:
+                    logger.warning("Unique References removed since %s: %s", previous_year,
+                                   year_on_year["removed_references"])
+                if year_on_year["added_references"]:
+                    logger.info("Unique References added since %s: %s", previous_year,
+                                year_on_year["added_references"])
                 if year_on_year["flagged_groups"]:
                     groups = [f"{g['Scope']} / {g['Category Group']} ({g['previous']} -> {g['current']})"
                               for g in year_on_year["flagged_groups"]]
@@ -221,7 +230,7 @@ def run_ghg_pipeline(input_dict: dict) -> str:
                 if year_on_year["removed_references"]:
                     warnings.append(
                         f"{len(year_on_year['removed_references'])} Unique References from {previous_year} "
-                        f"are missing (see metadata.year_on_year.removed_references)"
+                        f"are missing (listed in the log file)"
                     )
             else:
                 which = f"FactorYear {previous_factor_year}" if previous_factor_year else f"any year before {factor_year}"
@@ -242,14 +251,10 @@ def run_ghg_pipeline(input_dict: dict) -> str:
             }))
             step_results.append({"step": 4, "name": name, **step_result})
             logger.info("STEP 4 finished: %s in %.1fs", step_result.get("status"), time.perf_counter() - step_started)
+            logger.debug("STEP 4 result: %s", json.dumps(step_result, default=str))
             if step_result.get("status") not in ("success", "warning"):
                 logger.error("Step 4 (%s) failed: %s", name, step_result.get("error"))
-                return json.dumps({
-                    "status": "error",
-                    "error": f"Step 4 ({name}) failed: {step_result.get('error')}",
-                    "failed_step": 4,
-                    "metadata": {"steps": step_results},
-                }, default=str)
+                return _error(f"Step 4 ({name}) failed: {step_result.get('error')}")
             warnings += [f"Step 4: {w}" for w in step_result.get("metadata", {}).get("warnings", [])
                          if not w.startswith("No factors for")]
 
@@ -280,14 +285,10 @@ def run_ghg_pipeline(input_dict: dict) -> str:
                 step_results.append({"step": 5, "name": name, **step_result})
                 logger.info("STEP 5 finished: %s in %.1fs", step_result.get("status"),
                             time.perf_counter() - step_started)
+                logger.debug("STEP 5 result: %s", json.dumps(step_result, default=str))
                 if step_result.get("status") not in ("success", "warning"):
                     logger.error("Step 5 (%s) failed: %s", name, step_result.get("error"))
-                    return json.dumps({
-                        "status": "error",
-                        "error": f"Step 5 ({name}) failed: {step_result.get('error')}",
-                        "failed_step": 5,
-                        "metadata": {"steps": step_results},
-                    }, default=str)
+                    return _error(f"Step 5 ({name}) failed: {step_result.get('error')}")
                 warnings += [f"Step 5: {w}" for w in step_result.get("metadata", {}).get("warnings", [])]
 
         for w in warnings:
@@ -297,22 +298,14 @@ def run_ghg_pipeline(input_dict: dict) -> str:
 
         return json.dumps({
             "status": "warning" if warnings else "success",
-            "result": {"transformed_factors_file": transformed_file},
+            "transformed_factors_file": transformed_file,
             "warnings": warnings,
-            "metadata": {
-                "factor_year": factor_year,
-                "steps": step_results,
-                "year_on_year": year_on_year,
-            },
-        }, default=str)
+            "log_file": log_file_path(),
+        })
 
     except Exception as e:
         logger.exception("GHG pipeline failed")
-        return json.dumps({
-            "status": "error",
-            "error": str(e),
-            "error_type": type(e).__name__,
-        })
+        return _error(f"{type(e).__name__}: {e}")
 
 
 if __name__ == "__main__":

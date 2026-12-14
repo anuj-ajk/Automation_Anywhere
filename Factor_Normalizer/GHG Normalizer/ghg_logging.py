@@ -70,6 +70,14 @@ def configure_logging(log_dir=None, level=None) -> logging.Logger:
     return root
 
 
+def log_file_path():
+    """Full path of the log file being written, or None when file logging is off."""
+    for handler in logging.getLogger(ROOT_LOGGER_NAME).handlers:
+        if getattr(handler, _HANDLER_TAG, False) and isinstance(handler, RotatingFileHandler):
+            return handler.baseFilename
+    return None
+
+
 def get_logger(name: str) -> logging.Logger:
     """Logger for a module: get_logger(__name__). Configures logging on first use."""
     root = logging.getLogger(ROOT_LOGGER_NAME)
