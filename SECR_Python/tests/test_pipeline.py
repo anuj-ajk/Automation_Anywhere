@@ -297,6 +297,29 @@ def test_split_skip_keywords_singular_and_configurable(tmp_path):
     assert _keywords("Read Me, Notes") == ("read me", "notes")
 
 
+def test_split_skips_list_sheets_by_exact_name_only(tmp_path):
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    wb.active.title = "Portfolio"
+    for name in ("Lists", "LIST ", "Site List", "Meter Listing"):
+        wb.create_sheet(name)
+    for ws in wb:
+        ws.append(["h"])
+        ws.append(["x"])
+    wb.save(tmp_path / "w.xlsx")
+    expected = ["Portfolio", "Site List", "Meter Listing"]
+    assert [r.sheet_name for r in split_workbook(tmp_path / "w.xlsx", tmp_path / "out")] == expected
+
+    import yaml
+    from secr.config import _keywords
+
+    cfg = yaml.safe_load((Path(__file__).parents[1] / "config.yaml").read_text(encoding="utf-8"))
+    keywords = _keywords(cfg["run"]["skip_sheet_keywords"])   # the shipped config skips them too
+    results = split_workbook(tmp_path / "w.xlsx", tmp_path / "out2", skip_keywords=keywords)
+    assert [r.sheet_name for r in results] == expected
+
+
 def test_parse_agent_response():
     assert parse_agent_response({"messages": []}) is None
     body = {"messages": [{"json_response":

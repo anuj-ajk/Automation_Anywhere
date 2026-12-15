@@ -138,6 +138,7 @@ class RunConfig:
     # stored procedures are NOT called. Set from the AA dictionary key "test_process".
     test_process: bool = False
     # Sheets whose name contains one of these words (any case) are not split, sent to the AI or loaded.
+    # "=word" = only a sheet with exactly that name.
     skip_sheet_keywords: tuple = SKIP_SHEET_KEYWORDS
 
 

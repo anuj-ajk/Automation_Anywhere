@@ -143,7 +143,7 @@ def _log_settings(cfg: AppConfig, log) -> None:
              "Odin call(s) in flight; source environment: %s", cfg.odin.poll_interval_seconds,
              cfg.odin.max_poll_attempts, cfg.odin.max_parallel_sheets, cfg.odin.max_parallel_requests,
              cfg.sources.environment)
-    log.info("Sheets skipped when their name contains: %s", ", ".join(r.skip_sheet_keywords) or "(none)")
+    log.info("Sheets skipped when their name contains ('=' = is exactly): %s", ", ".join(r.skip_sheet_keywords) or "(none)")
     log.info("Secrets: %s", ", ".join(f"{v}={'set' if os.environ.get(v) else 'NOT SET'}" for v in _SECRET_VARS))
 
 

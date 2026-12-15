@@ -8,7 +8,8 @@ from typing import Collection
 SPLITTABLE_EXTENSIONS = {".xlsx", ".xlsm"}
 # Sheets whose name contains one of these words (any case) are not data and are skipped. Default for
 # run.skip_sheet_keywords in config.yaml; the bot used "instructions", so a sheet named "Instruction" got through.
-SKIP_SHEET_KEYWORDS = ("instruction", "start", "lookup", "comparison", "original", "qa action")
+# "=word" matches the whole name only: "=list" skips "List" but not a data sheet such as "Site List".
+SKIP_SHEET_KEYWORDS = ("instruction", "start", "lookup", "comparison", "original", "qa action", "=list", "=lists")
 
 
 @dataclass
@@ -58,6 +59,14 @@ from .logging_setup import module_logger  # noqa: E402
 LOG = module_logger(__name__)
 
 
+def _matches_keyword(sheet_name: str, keyword: str) -> bool:
+    """keyword (lower case): "=word" = the whole sheet name, otherwise the name contains it."""
+    name = sheet_name.strip().lower()
+    if keyword.startswith("="):
+        return name == keyword[1:].strip()
+    return keyword in name
+
+
 def split_workbook(source_file: Path, output_dir: Path, prefix: str = "Sheet_",
                    skip: Collection[str] = (), skip_keywords: Collection[str] | None = None) -> list[SheetResult]:
     """Return one result per data sheet.
@@ -66,6 +75,7 @@ def split_workbook(source_file: Path, output_dir: Path, prefix: str = "Sheet_",
     ``skip``: sheet names already completed in an earlier run; they are not split again. When every data
     sheet is in ``skip`` the result is an empty list.
     ``skip_keywords``: sheets whose name contains one of them (any case) are skipped; None = SKIP_SHEET_KEYWORDS.
+    "=word" skips only a sheet with exactly that name.
     Raises SplitError when the workbook cannot be opened or no sheet could be split.
     """
     skip = set(skip or ())
@@ -95,9 +105,9 @@ def split_workbook(source_file: Path, output_dir: Path, prefix: str = "Sheet_",
     already_done: list[str] = []
     try:
         for sheet_name in source_wb.sheetnames:
-            matched = next((k for k in keywords if k in sheet_name.lower()), None)
+            matched = next((k for k in keywords if _matches_keyword(sheet_name, k)), None)
             if matched:
-                LOG.info("Sheet '%s' skipped (name contains '%s', see run.skip_sheet_keywords)", sheet_name, matched)
+                LOG.info("Sheet '%s' skipped (name matches '%s', see run.skip_sheet_keywords)", sheet_name, matched)
                 continue
             if sheet_name in skip:
                 already_done.append(sheet_name)
