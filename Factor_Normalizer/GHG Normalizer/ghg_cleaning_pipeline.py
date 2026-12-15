@@ -53,7 +53,8 @@ logger = get_logger(__name__)
 
 ALLOWED_GHG_UNITS  = {"kg CO2e", "kWh (Net CV)", "kWh (net)"}
 NCV_GHG_UNITS      = {"kWh (Net CV)", "kWh (net)"}
-VEHICLE_LEVEL1     = {"Passenger vehicles", "Delivery vehicles", "UK electricity for EVs"}
+EV_ELECTRICITY_LEVEL1 = "UK electricity for EVs"
+VEHICLE_LEVEL1     = {"Passenger vehicles", "Delivery vehicles", EV_ELECTRICITY_LEVEL1}
 VEHICLE_UOMS       = {"km", "miles", "tonne.km"}
 NO_FACTOR_UOMS     = {"GJ"}
 LEAVE_BLANK_UOMS   = {"km", "miles", "tonne.km"}
@@ -131,7 +132,6 @@ _DIRECT_FUEL_ENTRIES = {
     "Petrol":                    ("Petrol (average biofuel blend)", 0.21956),
     "CNG":                       ("CNG",                            0.18296),
     "LPG":                       ("LPG",                            0.2145),
-    "Battery Electric Vehicle":  ("Electricity",                    0.177),
     "0% Laden":                  ("Diesel (average biofuel blend)", 0.24411),
     "50% Laden":                 ("Diesel (average biofuel blend)", 0.24411),
     "100% Laden":                ("Diesel (average biofuel blend)", 0.24411),
@@ -257,7 +257,10 @@ def build_gcv_fuel_ref(raw_file: str, sheet_name: str, consensus_row: int, ghg_c
         & (raw_full["UOM"].str.strip() == "kWh")
         & (raw_full["GHG/Unit"].str.strip() == "kg CO2e")
     ][ghg_cf_col]
-    bev_gcv_ef = float(_elec_kwh.iloc[0]) if len(_elec_kwh) > 0 else 0.177
+    # No default: the grid factor changes every year, so an old value would give wrong kWh
+    if _elec_kwh.dropna().empty:
+        raise ValueError("No 'UK electricity' / 'Electricity: UK' kWh factor (kg CO2e) in the flat file")
+    bev_gcv_ef = float(_elec_kwh.dropna().iloc[0])
 
     return gcv_fuel_ref, bev_gcv_ef
 
@@ -460,8 +463,11 @@ def basic_logic_kwh(row) -> object:
     return np.nan
 
 
-def build_column_text_to_kwh_ef(df: pd.DataFrame, ghg_cf_col: str) -> dict:
-    """Step 5: Build Column Text → kgCO2e/kWh factor lookup for vehicle rows."""
+def build_column_text_to_kwh_ef(df: pd.DataFrame, ghg_cf_col: str, elec_ef: float) -> dict:
+    """
+    Step 5: Build Column Text → kgCO2e/kWh factor lookup for vehicle rows.
+    elec_ef is the year's UK grid factor from build_gcv_fuel_ref.
+    """
     _gross_by_l3 = (
         df[(df["UOM"] == "kWh (Gross CV)") & df["GHG/Unit_norm"].notna()]
         .groupby("Level 3_norm")[ghg_cf_col]
@@ -490,12 +496,14 @@ def build_column_text_to_kwh_ef(df: pd.DataFrame, ghg_cf_col: str) -> dict:
         for col, (l3, default) in _DIRECT_FUEL_ENTRIES.items()
     }
     ct_to_kwh_ef.update({
+        "Battery Electric Vehicle":        elec_ef,
         "Unknown":                         blend_ef,
         "Hybrid":                          blend_ef,
         "Plug-in Hybrid Electric Vehicle": blend_ef,
     })
 
-    logger.info("kgCO2e/kWh factors resolved (Petrol=%s, Diesel=%s, Blend=%s)", petrol_ef, diesel_ef, blend_ef)
+    logger.info("kgCO2e/kWh factors resolved (Petrol=%s, Diesel=%s, Blend=%s, Electricity=%s)",
+                petrol_ef, diesel_ef, blend_ef, elec_ef)
     for k, v in ct_to_kwh_ef.items():
         logger.debug("  %s: %s", k, v)
 
@@ -510,6 +518,10 @@ def get_kwh_ef_per_fuel(row, ct_to_kwh_ef: dict, ghg_cf_col: str) -> object:
         return np.nan
     if pd.isna(row[ghg_cf_col]):
         return np.nan
+    # These rows hold only the grid electricity used, for PHEVs as well as BEVs. The
+    # petrol/diesel blend is for the fuel part of a PHEV (Passenger / Delivery vehicles).
+    if str(row["Level 1"]).strip() == EV_ELECTRICITY_LEVEL1:
+        return ct_to_kwh_ef["Battery Electric Vehicle"]
     col_text = str(row["Column Text"]).strip() if pd.notna(row["Column Text"]) else None
     if col_text is None or col_text == "nan":
         return ct_to_kwh_ef.get("Petrol")
@@ -732,7 +744,7 @@ def main_pipeline(dArgs: dict) -> str:
     # ------------------------------------------------------------------
     try:
         logger.info("Step 5: Building vehicle fuel-type kgCO2e/kWh lookup...")
-        ct_to_kwh_ef = build_column_text_to_kwh_ef(df, ghg_cf_col)
+        ct_to_kwh_ef = build_column_text_to_kwh_ef(df, ghg_cf_col, bev_gcv_ef)
     except Exception as e:
         logger.exception("Step 5 (vehicle kWh lookup) failed")
         return json.dumps({"status": "error", "error": f"Step 5 (vehicle kWh lookup) failed: {e}"})

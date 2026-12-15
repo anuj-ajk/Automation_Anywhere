@@ -88,7 +88,7 @@ NORMALIZED_SPECS: dict[str, LoadSpec] = {
            "Measurement_Unit_Type_3", "Units_3", "Measurement_Unit_3",
            "Measurement_Unit_Type_4", "Units_4", "Measurement_Unit_4",
            "Vehicle_Class", "Date_From", "Date_To", "Non_UK_Data", "Subsidiary_Company", "Job_Type",
-           "Vehicle_Registration", *ERROR_COLS),
+           "Vehicle_Registration", "Onsite_Charging_Percent", *ERROR_COLS),
         (_LOAD("LoadTransportData"),),
     ),
     "other_fuels": LoadSpec(

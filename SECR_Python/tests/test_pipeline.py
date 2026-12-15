@@ -472,6 +472,24 @@ if __name__ == "__main__":
                 print("ok", name)
 
 
+def test_transport_onsite_charging_is_loaded_and_optional(tmp_path):
+    from secr.loader import NORMALIZED_SPECS, StagingLoader
+    from secr.logging_setup import get_logger
+
+    spec = NORMALIZED_SPECS["transport"]
+    loader = StagingLoader("tester", False, 10, 1000, get_logger())
+
+    def read(header, row):
+        csv_file = tmp_path / "t.csv"
+        csv_file.write_text(header + "\n" + row + "\n", encoding="utf-8")
+        columns, rows = loader._read_mapped(csv_file, spec)
+        return dict(zip(columns, rows[0]))
+
+    assert read("Fuel,Onsite_Charging_Percent", "BEV,60")["Onsite_Charging_Percent"] == "60"
+    # a CSV from before the column was added still loads
+    assert read("Fuel,Vehicle_Registration", "BEV,AB12 CDE")["Onsite_Charging_Percent"] is None
+
+
 def test_error_inside_procedure_names_the_procedure(tmp_path):
     from secr.loader import DAISY_SPECS, LoadError, StagingLoader
     from secr.logging_setup import get_logger

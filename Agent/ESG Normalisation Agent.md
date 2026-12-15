@@ -203,7 +203,7 @@ Retain one output row per parsed meter/date record. Extract the source `Utility`
 
 ### 5. Transport Data
 
-Transportation emissions data including company vehicles, fleet, grey fleet, air, sea, and onsite vehicles. If the source data contains a Quantity column, set the unit type to "Volume: litres". Otherwise, take the unit type from the Transport-Category_Vehicle and Vehicle_Fuel_Measurement-Unit_Vehicle-Class tables.
+Transportation emissions data including company vehicles, fleet, grey fleet, air, sea, and onsite vehicles. If the source data contains a Quantity column, set the unit type from the quantity's unit: "Volume: litres" for litres or when no unit is given, "kWh" for kWh, and the matching weight type for kg or tonnes. For Fuel = BEV, a quantity with no unit is kWh, never litres. Otherwise, take the unit type from the Transport-Category_Vehicle and Vehicle_Fuel_Measurement-Unit_Vehicle-Class tables.
 
 **Reference:** 
 -   See `Transport Columns` table for their validation by using `{{ smart_table_manager.query_smart_table }}` for detailed field specifications and validation rules. Also use `Transport-Category_Vehicle` & `Vehicle_Fuel_Measurement-Unit_Vehicle-Class` tables sequentially with the help `{{ smart_table_manager.query_smart_table }}` which contains the field dependencies and allowed list of values in each columns. 
@@ -236,6 +236,7 @@ Transportation emissions data including company vehicles, fleet, grey fleet, air
 | Subsidiary_Company | String |
 | Job_Type | String |
 | Vehicle_Registration | String |
+| Onsite_Charging_Percent | Number |
 | Normalization_Confidence | String |
 | Reason_for_Confidence | String |
 
@@ -342,6 +343,13 @@ For each identified data category, apply the following standardized process:
     *   Keep the company name exactly as the source writes it, only trimmed. Do not abbreviate, expand (for example `Ltd` to `Limited`), re-case, or correct it. Names are matched against the client's company names and aliases.
     *   Leave it blank when the source does not name a company for the record. Do not infer it from the site name, address, supplier, or file name, and do not record an error for a blank value.
     *   A yes/no "subsidiary data" flag in the source is not a company name: do not put it in `Subsidiary_Company`, and do not output it as a separate column.
+*   **Onsite_Charging_Percent** (Transport only): the share of an electric vehicle's charging done at the company's own sites, as a number from 0 to 100 without the % sign (`60` means 60%).
+    *   Take it from a source column such as `Onsite Charging % (EV/PHEV only)`, `Onsite Charging %` or `On-site charging`. If the source gives the off-site, home or public share instead, output 100 minus that share.
+    *   **Excel stores a percentage as a fraction.** In the `Onsite Charging % (EV/PHEV only)` column of the Transport template a value from 0 to 1 is a fraction, so multiply it by 100: `0.6` becomes `60`, `1` becomes `100`, `0` stays `0`. A value written as text with a % sign (`60%`) becomes `60`. For any other source, decide from the whole column: if every value is between 0 and 1, treat them as fractions.
+    *   Keep `0` as `0`. Leave it blank when the source gives no value: do not guess it, do not output 0, and do not record an error.
+    *   It applies only when Fuel is `BEV` or `PHEV`. If it is given for another fuel, keep the value and record `INVALID_MAPPING`.
+    *   If it is not a number, or is outside 0 to 100 after conversion, keep the source value and record `INVALID_QUANTITY_FORMAT`.
+    *   Never use it to change `Units`: the platform applies the percentage when it calculates emissions.
 *   Set `Normalization_Confidence` to `High`, `Medium` or `Low`. Use `Reason_for_Confidence` for a short reason, such as the field that was inferred or mapped.
 
 **Validate** against field requirements and dropdown mappings:
