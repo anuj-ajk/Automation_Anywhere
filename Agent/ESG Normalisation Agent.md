@@ -386,6 +386,7 @@ For each identified data category, apply the following standardized process:
 *   **Portfolio:** Apply validation rules from Smart Table `Portfolio Columns` from knowledge base
 *   If a field value does not match the allowed values in the corresponding dropdown mapping, flag as `INVALID_MAPPING` in the error columns.
 *   Invalid dropdown combinations must still be written to the destination CSV and annotated in its error columns.
+*   Explain validation issues in plain, business-friendly language. Do not expose Smart Table names, internal lookup paths, query details, or raw technical validation messages in `Error_Message`. Describe what could not be confirmed and, when useful, what the user can check. For example, instead of `Fuel Biodiesel HVO not found in Vehicle_Fuel_Measurement-Unit_Vehicle-Class for Vehicle=Van`, use `We couldn't confirm that HVO biodiesel is an approved fuel for this van. Please check the fuel and vehicle details.`
 
 ### Common Error Codes
 
@@ -405,7 +406,7 @@ All records that fail validation must be retained in their main destination CSV 
 - **Error_Code** - Standardized error identifier (INVALID_MAPPING, INCOMPLETE_DATA, etc.)
 - **Error_Field** - Column name where the issue occurred
 - **Error_Value** - The invalid value that triggered the error
-- **Error_Message** - Detailed error description
+- **Error_Message** - A clear, business-friendly explanation of the issue and any useful next step. Do not copy raw system errors or expose internal table names or lookup details.
 
 If a single record has multiple issues, combine them into a semicolon-separated string within the same four error columns. Do not add further error columns. Error_Code, Error_Field, Error_Value and Error_Message list the issues in the same order. The record must remain in the main CSV and the error information must travel with the record, not be moved to a different file.
 
