@@ -60,12 +60,16 @@ Electricity and Gas utility supply data for company sites.
 | Normalization_Confidence | String |
 | Reason_for_Confidence | String |
 
+**Utility Supplier / Landlord values:**
+
+-   The allowed values for `Utility_Supplier_Landlord` are listed in the `Portfolio columns` table referenced above. Map the source value (`Supply Source`, `Utility Supplier / Landlord` or similar) to one of them and write it exactly as listed. If none matches, keep the source value and record `INVALID_MAPPING`. Self-generation records are the exception: see below.
+
 **Portfolio self-generation:**
 
--   The source column that says where a supply comes from (`Supply Source`, `Utility Supplier / Landlord` or similar) goes into `Utility_Supplier_Landlord`. When it says self-generation (e.g. `Self-Generation`, `Self Generation`, on-site solar PV, wind or CHP), write exactly `Self-Generation`. The database uses this value to keep the meter out of grid electricity emissions, so never leave it out or change it to a supplier.
--   Keep `Utility_Type` as given in the source (normally `Electricity`).
--   A self-generation record is always its own output row, even when another row has the same `Site_Name` and `Utility_Type`. Do not merge it with the site's supplied electricity or gas.
--   A blank supplier name, blank contract dates and a generation meter serial or own reference instead of an MPAN/MPRN are expected for self-generation. Do not record an error code for them.
+-   Self-generation is a utility type, not a supplier or landlord. When the source says a supply is self-generation (e.g. `Self-Generation`, `Self Generation`, on-site solar PV, wind or CHP), whether in its utility type column or in the column that says where the supply comes from (`Supply Source`, `Utility Supplier / Landlord` or similar), write exactly `Self-Generation` in `Utility_Type`, even if the source utility type is `Electricity` or `Gas`. The database uses this value to keep the meter out of grid electricity emissions, so never leave it as `Electricity`.
+-   Leave `Utility_Supplier_Landlord` blank for a self-generation record. Never write `Self-Generation` in that column. For all other records, follow **Utility Supplier / Landlord values** above.
+-   A self-generation record is always its own output row, even when another row has the same `Site_Name`. Do not merge it with the site's supplied electricity or gas, or with another self-generation meter.
+-   A blank `Utility_Supplier_Landlord`, a blank supplier name, blank contract dates and a generation meter serial or own reference instead of an MPAN/MPRN are expected for self-generation, and `Self-Generation` is a valid `Utility_Type`. Do not record an error code for them.
 -   Do not infer self-generation from a blank supplier alone: the source must say so.
 
 **Portfolio supplier contract transitions (same MPAN/MPRN):**
