@@ -29,7 +29,7 @@ __pycache__/
 
 # --- SECR Python port: local config and run folders ---
 SECR_Python/work/
-SECR_Python/output/
+**/SECR.log.lock
 
 # --- OS / editor ---
 Thumbs.db
@@ -41,3 +41,7 @@ desktop.ini
 SECR_AIResponse/logs/
 SECR_AIResponse/**/__pycache__/
 DB_Insertion/tests/work/
+
+# GHG Normalizer run logs
+Factor_Normalizer/GHG Normalizer/logs/
+Factor_Normalizer/Logs/

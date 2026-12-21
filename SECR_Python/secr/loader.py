@@ -59,6 +59,7 @@ _LOAD = lambda name: ProcCall(name, ("file_id", "report_id"))  # noqa: E731
 _CALC_INVOICE = ProcCall("CalculateInvoiceData", ("report_id", "created_by"), n_out=2, has_status=True)
 
 # ---------- AI-normalized CSVs (keys = Odin category keys) ----------
+# CSV columns follow the "ESG Normalisation Agent" output schemas; table columns follow the Staging_* DDL.
 NORMALIZED_SPECS: dict[str, LoadSpec] = {
     "portfolio": LoadSpec(
         "portfolio", "Staging_Portfolio",
@@ -69,14 +70,14 @@ NORMALIZED_SPECS: dict[str, LoadSpec] = {
            ("Supplier_Contract_Start_Date", "Contract_Start_Date_Current_Supplier"),
            ("Supplier_Contract_End_Date", "Contract_End_Date_Current_Supplier"),
            "Date_Supply_Held_From", "Date_Supply_Held_To", *ERROR_COLS),
-        (_LOAD("LoadPortfolioData"), ProcCall("UpdatePortfolioDerivedFields", ("report_id",))),
+        # Every portfolio load re-runs the invoice calculation for the report.
+        (_LOAD("LoadPortfolioData"), ProcCall("UpdatePortfolioDerivedFields", ("report_id",)), _CALC_INVOICE),
     ),
     "landlord": LoadSpec(
         "landlord", "Staging_Landlord",
         _m("Supply_ID", "Site_name", "MPAN_MPRN_Meter_name", "Fuel_Type", "Metered_supply_service_charge",
            "Date_From", "Date_To", "kWh", "Cost_inc_VAT", "Cost_exc_VAT", "Cost_Unit", "Floor_area",
-           "Floor_area_Unit", "Reason_for_Confidence", "Error_Code", "Error_Field", "Error_Value",
-           "Error_Message", "FileId"),
+           "Floor_area_Unit", *ERROR_COLS),
         (_LOAD("LoadLandlordData"),),
     ),
     "transport": LoadSpec(
@@ -86,25 +87,26 @@ NORMALIZED_SPECS: dict[str, LoadSpec] = {
            "Measurement_Unit_Type_2", "Units_2", "Measurement_Unit_2",
            "Measurement_Unit_Type_3", "Units_3", "Measurement_Unit_3",
            "Measurement_Unit_Type_4", "Units_4", "Measurement_Unit_4",
-           "Vehicle_Class", "Date_From", "Date_To", "Non_UK_Data", "Subsidiary_Data", "Job_Type",
-           "Vehicle_Registration", *ERROR_COLS),
+           "Vehicle_Class", "Date_From", "Date_To", "Non_UK_Data", "Subsidiary_Company", "Job_Type",
+           "Vehicle_Registration", "Onsite_Charging_Percent", *ERROR_COLS),
         (_LOAD("LoadTransportData"),),
     ),
     "other_fuels": LoadSpec(
         "other_fuels", "Staging_Other_Fuels",
         _m("Site_Name_or_Reference", "Emission_Source", "Fuel", "Measurement_Unit_Type", "Date_From",
-           "Date_To", "Units", "Measurement_Unit", "Non_UK_Data", "Subsidiary_Data", "Job_Type", *ERROR_COLS),
+           "Date_To", "Units", "Measurement_Unit", "Non_UK_Data", "Subsidiary_Company", "Job_Type", *ERROR_COLS),
         (_LOAD("LoadOtherFuelData"),),
     ),
     "metrics": LoadSpec(
         "metrics", "Staging_Metrics",
-        _m("Company_Level_Metric_Type", "Units", "Date_From", "Date_To", "Measurement_Unit", *ERROR_COLS),
+        _m("Company_Level_Metric_Type", "Units", "Date_From", "Date_To", "Measurement_Unit", "Subsidiary_Company",
+           "Metric_Scope", *ERROR_COLS),
         (_LOAD("LoadMetricInputData"),),
     ),
     "energy_efficiency_narrative": LoadSpec(
         "energy_efficiency_narrative", "Staging_Energy_Efficiency_Narrative",
         _m("Reporting_Year", "Project_Title", "Brief_Description", "Impact_on_Business_Operations",
-           "Initiative_Type", *ERROR_COLS),
+           "Initiative_Type", "Subsidiary_Company", *ERROR_COLS),
         (_LOAD("LoadEnergyEfficiencyNarrativeData"),),
     ),
     "invoice": LoadSpec(
@@ -142,7 +144,7 @@ DAISY_SPECS: dict[str, LoadSpec] = {
            ("Contract End Date", "Contract_End_Date_Current_Supplier"),
            ("Held From", "Date_Supply_Held_From"), ("Held To", "Date_Supply_Held_To"),
            ("Contract Status", "Contract_Status"), "FileId"),
-        (_LOAD("LoadPortfolioData"),),
+        (_LOAD("LoadPortfolioData"), _CALC_INVOICE),  # re-run the invoice calculation on a portfolio load
     ),
     "invoices": LoadSpec(
         "invoices", "Staging_Invoices",

@@ -74,23 +74,33 @@ class BatchProcessor:
             return {}
         return {"clear_claim": True} if finished else {"claim_owner": self.claim_owner}
 
-    def _start_heartbeat(self, batch_id: str, log):
-        """Refresh ClaimedAt every heartbeat_seconds while the batch runs. Returns a function that stops it."""
+    def _start_heartbeat(self, batch_id: str, log, session):
+        """Refresh ClaimedAt every heartbeat_seconds while the batch runs. Returns a function that stops it.
+
+        The heartbeat uses ``session``, the connection the batch already holds for its named lock, so it never
+        competes with the file workers for a connection: when every connection of the process is busy the
+        heartbeat still runs and the batch is not released as stale while it is running. ``conn_lock`` keeps
+        this thread and the batch thread from using that connection at the same time.
+        """
         if not (self.track_claims and self.status_in_progress):
             return lambda: None
         stop = threading.Event()
+        conn_lock = threading.Lock()
         context = {"batch_id": batch_id}
 
         def beat():
             with log_context(**context):
                 while not stop.wait(self.heartbeat_seconds):
                     try:
-                        with self.db.try_session() as s:  # never wait for a connection just for a heartbeat
-                            if s is None:
-                                log.debug("Heartbeat skipped: no free DB connection")
-                                continue
-                            s.heartbeat(batch_id, self.claim_owner)
-                        log.debug("Heartbeat: ClaimedAt refreshed")
+                        with conn_lock:
+                            if stop.is_set():
+                                break
+                            changed = session.heartbeat(batch_id, self.claim_owner)
+                        if changed:
+                            log.debug("Heartbeat: ClaimedAt refreshed")
+                        else:
+                            log.warning("Heartbeat changed no row: the batch is no longer claimed by %s (claim "
+                                        "released or taken over)", self.claim_owner)
                     except Exception as exc:
                         log.warning("Heartbeat failed (will retry): %s", exc)
 
@@ -100,11 +110,33 @@ class BatchProcessor:
         def stop_heartbeat():
             stop.set()
             thread.join(timeout=5)
+            with conn_lock:  # a heartbeat still running (slow UPDATE) finishes before the connection is reused
+                pass
         return stop_heartbeat
 
     def note_claimed(self, batch_id: str, previous_status: str) -> None:
         with self._claimed_lock:
             self._claimed[str(batch_id)] = previous_status
+
+    def _undo_pending_claim(self, batch_id: str, log) -> None:
+        """The pending loop claimed this batch (IN_PROGRESS) but it is not run here: put its old status back,
+        so it is not left IN_PROGRESS without a heartbeat until the stale-claim release."""
+        with self._claimed_lock:
+            previous = self._claimed.pop(str(batch_id), None)
+        if not previous or not self.status_in_progress:
+            return
+        owner = self.claim_owner if self.track_claims else None
+        try:
+            with self.db.session() as s:
+                changed = s.undo_claim(batch_id, previous, self.status_in_progress, owner)
+        except Exception as exc:
+            log.error("Could not put the batch status back to %s: %s", previous, exc)
+            return
+        if changed:
+            log.info("Claim undone: batch status set back to %s", previous)
+        else:
+            log.info("Claim not undone: the batch is no longer %s%s", self.status_in_progress,
+                     f" for {owner}" if owner else "")
 
     def _mark_batch_in_progress(self, batch_id: str, log) -> str | None:
         """Set the in-progress status. Returns the previous status code (to put back if the batch does not
@@ -265,10 +297,11 @@ class BatchProcessor:
             log.debug("Trying DB lock %s", lock_name)
             if not lock_session.try_lock(lock_name, 0):
                 log.warning("Batch is already being processed elsewhere; skipped")
+                self._undo_pending_claim(batch_id, log)
                 return BatchResult(batch_id, "SKIPPED", error="already running")
             try:
                 log.debug("Got DB lock %s; work folder %s", lock_name, work_dir)
-                stop_heartbeat = self._start_heartbeat(batch_id, log)
+                stop_heartbeat = self._start_heartbeat(batch_id, log, lock_session)
                 try:
                     result = self._process_locked(batch_id, work_dir, log)
                 finally:
@@ -305,10 +338,7 @@ class BatchProcessor:
                 log.debug("  FileId=%s Category=%s FileName=%s StoragePath=%s", r.get("FileId"),
                           r.get("CategorySelected"), r.get("FileName"), r.get("StoragePath"))
             if not rows:
-                # The bot read row [0] without checking and failed here; an empty batch is not an error.
-                log.warning("No valid SECR files found for this batch")
-                self._restore_batch_status(batch_id, previous_status, log)
-                return BatchResult(batch_id, "NO_FILES")
+                return self._no_files(batch_id, previous_status, log)
 
             first = rows[0]
             ctx = BatchContext(
@@ -408,6 +438,40 @@ class BatchProcessor:
             if self.notifier:
                 self.notifier.send(f"SECR batch {batch_id} failed", f"Batch {batch_id} failed:\n{exc}")
             return BatchResult(batch_id, "FAILED", error=str(exc))
+
+    def _no_files(self, batch_id: str, previous_status, log) -> BatchResult:
+        """The batch has no valid SECR file. Putting the status back every time would make every run pick it
+        up again, so:
+
+        * not a SECR batch (another report type): status put back and nothing counted; it belongs to another
+          system and must not be set to FAILED by this one.
+        * a SECR batch whose files are all deleted / invalid: counted as an attempt, so after its retries
+          (run.max_batch_retries) it gets status_retries_exhausted and is not picked up again.
+        """
+        try:
+            with self.db.session() as s:
+                report_type = s.batch_report_type(batch_id)
+        except Exception as exc:
+            log.error("Could not read the report type of the batch: %s", exc)
+            report_type = "SECR"  # unknown: treat it like a SECR batch (the retry limit still applies)
+        if report_type is None or report_type.upper() != "SECR":
+            log.warning("Batch is not a SECR batch (report type %s); status put back, not processed",
+                        "unknown: batch not found" if report_type is None else report_type or "<none>")
+            self._restore_batch_status(batch_id, previous_status, log)
+            return BatchResult(batch_id, "NOT_SECR", error=f"report type {report_type or '<none>'}, not SECR")
+
+        # The bot read row [0] without checking and failed here; an empty batch is not an error.
+        log.warning("No valid SECR files found for this batch (all deleted or not valid?)")
+        attempt = self._start_attempt(batch_id, log)
+        if attempt is RETRIES_EXHAUSTED or self._is_last_attempt(attempt):
+            if self._give_up(batch_id, previous_status, log, reason="No valid SECR files after every retry"):
+                return BatchResult(batch_id, "NO_FILES", error=f"no valid SECR files; batch set to "
+                                                               f"{self.status_retries_exhausted}")
+            return BatchResult(batch_id, "NO_FILES")
+        if attempt is None:
+            log.warning("Retry limit off: the batch keeps its status and is picked up again on every run")
+        self._restore_batch_status(batch_id, previous_status, log)
+        return BatchResult(batch_id, "NO_FILES")
 
     def _mark_in_progress_failed(self, batch_id: str, description: str, log) -> None:
         try:

@@ -18,6 +18,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .excel_split import SKIP_SHEET_KEYWORDS
+
 DEFAULT_AI_MESSAGE = (
     "extract and make sure not to skip any records then normalize and return the csv file link"
 )
@@ -83,6 +85,9 @@ class RunConfig:
     work_dir: Path = Path("work")
     log_dir: Path = Path("logs")
     keep_work_files: bool = False
+    # One log file per log_file_hours window (SECR_<yyyymmdd>_<HH>.log) shared by all runs; False = one file per run.
+    daily_log_file: bool = True
+    log_file_hours: int = 6             # must divide 24: 6 -> files start at 00, 06, 12, 18
     created_by: str = ""
     serialize_staging_loads: bool = True
     staging_lock_timeout_seconds: int = 900
@@ -132,11 +137,9 @@ class RunConfig:
     # Test process: only insert into the Staging_* tables; the Load* / Calculate* (and other post-load)
     # stored procedures are NOT called. Set from the AA dictionary key "test_process".
     test_process: bool = False
-    # Categories normalized in Python (template recognition + rules, no AI), e.g. ("portfolio",).
-    # Empty = every sheet goes to the AI agent as before.
-    python_categories: tuple = ()
-    # A sheet Python could not normalize or load goes to the AI agent instead (False: the sheet fails).
-    python_fallback_to_ai: bool = True
+    # Sheets whose name contains one of these words (any case) are not split, sent to the AI or loaded.
+    # "=word" = only a sheet with exactly that name.
+    skip_sheet_keywords: tuple = SKIP_SHEET_KEYWORDS
 
 
 @dataclass
@@ -165,6 +168,15 @@ def _section(raw: dict[str, Any], name: str) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValueError(f"Config section '{name}' must be a mapping")
     return value
+
+
+def _keywords(value: Any) -> tuple:
+    """run.skip_sheet_keywords: missing = the default list; [] = skip no sheet; a text is split on commas."""
+    if value is None:
+        return SKIP_SHEET_KEYWORDS
+    if isinstance(value, str):
+        value = value.split(",")
+    return tuple(str(k).strip().lower() for k in value if str(k).strip())
 
 
 def load_config(path: str | Path) -> AppConfig:
@@ -234,6 +246,8 @@ def load_config(path: str | Path) -> AppConfig:
         work_dir=resolve(r.get("work_dir", "work")),
         log_dir=resolve(r.get("log_dir", "logs")),
         keep_work_files=bool(r.get("keep_work_files", False)),
+        daily_log_file=bool(r.get("daily_log_file", True)),
+        log_file_hours=int(r.get("log_file_hours", 6)),
         created_by=r.get("created_by") or getpass.getuser(),
         serialize_staging_loads=bool(r.get("serialize_staging_loads", True)),
         staging_lock_timeout_seconds=int(r.get("staging_lock_timeout_seconds", 900)),
@@ -262,6 +276,7 @@ def load_config(path: str | Path) -> AppConfig:
         release_stale_procedure=str(r.get("release_stale_procedure") or "").strip(),
         max_batch_retries=int(r.get("max_batch_retries", 3) if r.get("max_batch_retries", 3) is not None else -1),
         batch_status_retries_exhausted=str(r.get("batch_status_retries_exhausted") or "FAILED").strip().upper(),
+        skip_sheet_keywords=_keywords(r.get("skip_sheet_keywords")),
     )
 
     n = _section(raw, "notify")

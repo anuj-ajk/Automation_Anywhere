@@ -56,7 +56,8 @@ def apply_overrides(cfg: AppConfig, max_batches: int | None = None, max_files: i
 
 def build(cfg: AppConfig, debug: bool = False) -> tuple[BatchProcessor, EsgDb, Notifier, str]:
     """Set up logging and all services. Returns (processor, db, notifier, log_file)."""
-    _, _, log_file = setup_logging(cfg.run.log_dir, logging.DEBUG if debug else logging.INFO)
+    _, _, log_file = setup_logging(cfg.run.log_dir, logging.DEBUG if debug else logging.INFO,
+                                daily=cfg.run.daily_log_file, hours=cfg.run.log_file_hours)
     log = get_logger(__name__)
     _log_settings(cfg, log)
     notifier = Notifier(cfg.notify, log)
@@ -84,12 +85,7 @@ def build(cfg: AppConfig, debug: bool = False) -> tuple[BatchProcessor, EsgDb, N
                                   submit_attempts=cfg.odin.submit_attempts,
                                   submit_retry_backoff=cfg.odin.submit_retry_backoff_seconds)
         normalize.resume_sheets = cfg.run.skip_completed_files  # force: every sheet again
-        normalize.python_categories = cfg.run.python_categories
-        normalize.python_fallback_to_ai = cfg.run.python_fallback_to_ai
-        if cfg.run.python_categories:
-            log.info("Normalized in Python (no AI) when recognised: %s; if Python fails: %s",
-                     ", ".join(cfg.run.python_categories),
-                     "AI fallback" if cfg.run.python_fallback_to_ai else "the sheet fails")
+        normalize.skip_sheet_keywords = cfg.run.skip_sheet_keywords
     except Exception as exc:
         log.warning("Normalize flow disabled: %s", exc)
     try:
@@ -147,6 +143,7 @@ def _log_settings(cfg: AppConfig, log) -> None:
              "Odin call(s) in flight; source environment: %s", cfg.odin.poll_interval_seconds,
              cfg.odin.max_poll_attempts, cfg.odin.max_parallel_sheets, cfg.odin.max_parallel_requests,
              cfg.sources.environment)
+    log.info("Sheets skipped when their name contains ('=' = is exactly): %s", ", ".join(r.skip_sheet_keywords) or "(none)")
     log.info("Secrets: %s", ", ".join(f"{v}={'set' if os.environ.get(v) else 'NOT SET'}" for v in _SECRET_VARS))
 
 

@@ -34,6 +34,9 @@ class FakeSession:
     def fetch_batch_files(self, batch_id):
         return [dict(r) for r in self.db.batches.get(batch_id, [])]
 
+    def batch_report_type(self, batch_id):
+        return self.db.report_types.get(batch_id, "SECR")
+
     def data_source_type(self, client):
         return "Energy Manager"  # with a space on purpose: must still be recognised
 
@@ -53,6 +56,15 @@ class FakeSession:
             self.db.batch_status[batch_id] = code
             self.db.batch_history.setdefault(batch_id, []).append(code)
             self.db.claim_calls.append((batch_id, code, claim))
+
+    def undo_claim(self, batch_id, previous, in_progress, owner=None):
+        with self.db.lock:
+            if self.db.batch_status.get(batch_id) != in_progress:
+                return 0
+            self.db.batch_status[batch_id] = previous
+            self.db.batch_history.setdefault(batch_id, []).append(previous)
+            self.db.undo_calls.append((batch_id, previous, owner))
+            return 1
 
     def heartbeat(self, batch_id, owner):
         with self.db.lock:
@@ -147,6 +159,8 @@ class FakeDb:
         self.sheet_results = {}
         self.progress = {}
         self.attempts = {}
+        self.report_types = {}
+        self.undo_calls = []
 
     @contextlib.contextmanager
     def try_session(self):
@@ -204,7 +218,7 @@ def _metrics_csv(path: Path) -> Path:
     with path.open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow(cols)
-        w.writerow(["Revenue", "10", "2024-04-01", "2025-03-31", "GBP", "High", "", "", "", "", ""])
+        w.writerow(["Revenue", "10", "2024-04-01", "2025-03-31", "GBP", "", "Global (including UK)", "High", "", "", "", "", ""])
     return path
 
 
@@ -216,7 +230,9 @@ def _workbook(path: Path) -> Path:
     wb.active.append(["a", "b"])
     wb.active.append([1, 2])
     wb.create_sheet("Instructions").append(["skip me"])
-    wb.create_sheet("Portfolio").append(["x"])
+    portfolio = wb.create_sheet("Portfolio")
+    portfolio.append(["x"])
+    portfolio.append([1])  # a header-only sheet counts as "no data" and is not sent to the AI
     wb.save(path)
     return path
 
@@ -258,6 +274,50 @@ def test_split_skips_instruction_sheets(tmp_path):
     csv_file = tmp_path / "x.csv"
     csv_file.write_text("a\n1\n")
     assert split_workbook(csv_file, tmp_path / "out")[0].file_path == csv_file
+
+
+def test_split_skip_keywords_singular_and_configurable(tmp_path):
+    from openpyxl import Workbook
+
+    from secr.config import _keywords
+
+    wb = Workbook()
+    wb.active.title = "Instruction"                           # singular: the bot's list let this through
+    for name in ("INSTRUCTION SHEET", "Portfolio", "Read Me"):
+        wb.create_sheet(name).append(["x"])
+    src = wb.save(tmp_path / "w.xlsx") or tmp_path / "w.xlsx"
+
+    names = lambda **kw: [r.sheet_name for r in split_workbook(src, tmp_path / "out", **kw)]  # noqa: E731
+    assert names() == ["Portfolio", "Read Me"]
+    assert names(skip_keywords=["read me"]) == ["Instruction", "INSTRUCTION SHEET", "Portfolio"]
+    assert names(skip_keywords=[]) == ["Instruction", "INSTRUCTION SHEET", "Portfolio", "Read Me"]
+
+    assert "instruction" in _keywords(None)                  # setting left out: default list
+    assert _keywords([]) == ()                               # []: skip nothing
+    assert _keywords("Read Me, Notes") == ("read me", "notes")
+
+
+def test_split_skips_list_sheets_by_exact_name_only(tmp_path):
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    wb.active.title = "Portfolio"
+    for name in ("Lists", "LIST ", "Site List", "Meter Listing"):
+        wb.create_sheet(name)
+    for ws in wb:
+        ws.append(["h"])
+        ws.append(["x"])
+    wb.save(tmp_path / "w.xlsx")
+    expected = ["Portfolio", "Site List", "Meter Listing"]
+    assert [r.sheet_name for r in split_workbook(tmp_path / "w.xlsx", tmp_path / "out")] == expected
+
+    import yaml
+    from secr.config import _keywords
+
+    cfg = yaml.safe_load((Path(__file__).parents[1] / "config.yaml").read_text(encoding="utf-8"))
+    keywords = _keywords(cfg["run"]["skip_sheet_keywords"])   # the shipped config skips them too
+    results = split_workbook(tmp_path / "w.xlsx", tmp_path / "out2", skip_keywords=keywords)
+    assert [r.sheet_name for r in results] == expected
 
 
 def test_parse_agent_response():
@@ -435,6 +495,24 @@ if __name__ == "__main__":
                 print("ok", name)
 
 
+def test_transport_onsite_charging_is_loaded_and_optional(tmp_path):
+    from secr.loader import NORMALIZED_SPECS, StagingLoader
+    from secr.logging_setup import get_logger
+
+    spec = NORMALIZED_SPECS["transport"]
+    loader = StagingLoader("tester", False, 10, 1000, get_logger())
+
+    def read(header, row):
+        csv_file = tmp_path / "t.csv"
+        csv_file.write_text(header + "\n" + row + "\n", encoding="utf-8")
+        columns, rows = loader._read_mapped(csv_file, spec)
+        return dict(zip(columns, rows[0]))
+
+    assert read("Fuel,Onsite_Charging_Percent", "BEV,60")["Onsite_Charging_Percent"] == "60"
+    # a CSV from before the column was added still loads
+    assert read("Fuel,Vehicle_Registration", "BEV,AB12 CDE")["Onsite_Charging_Percent"] is None
+
+
 def test_error_inside_procedure_names_the_procedure(tmp_path):
     from secr.loader import DAISY_SPECS, LoadError, StagingLoader
     from secr.logging_setup import get_logger
@@ -573,8 +651,11 @@ def _many_sheets(path: Path, n: int) -> Path:
     wb = Workbook()
     wb.active.title = "S1"
     wb.active.append(["a"])
+    wb.active.append([1])
     for i in range(2, n + 1):
-        wb.create_sheet(f"S{i}").append(["a"])
+        ws = wb.create_sheet(f"S{i}")
+        ws.append(["a"])
+        ws.append([i])  # header + one data row: a header-only sheet is "no data"
     wb.save(path)
     return path
 
@@ -726,6 +807,23 @@ def test_report_level_procs_run_after_staging_lock(tmp_path):
     ]
 
 
+def test_portfolio_load_recalculates_invoices(tmp_path):
+    from secr.loader import DAISY_SPECS, NORMALIZED_SPECS
+
+    for spec, expected in ((DAISY_SPECS["portfolio"], ["LoadPortfolioData", "CalculateInvoiceData"]),
+                           (NORMALIZED_SPECS["portfolio"], ["LoadPortfolioData", "UpdatePortfolioDerivedFields",
+                                                            "CalculateInvoiceData"])):
+        cols = [c for c, _ in spec.columns if c != "FileId"]
+        raw = tmp_path / f"p_{len(expected)}.csv"
+        raw.write_text(",".join(cols) + "\n" + ",".join("x" for _ in cols) + "\n", encoding="utf-8")
+        events = []
+        StagingLoader("tester", True, 5, 1000, get_logger()).load(RecSession(events), spec, raw, tmp_path, "48", "2")
+        assert [e[1] for e in events if e[0] == "proc"] == expected
+        # the recalculation runs after the staging lock, under the per-report lock
+        assert ("lock", "secr_report_2_CalculateInvoiceData") in events
+        assert events.index(("unlock", "secr_load_Staging_Portfolio")) < events.index(("proc", "CalculateInvoiceData"))
+
+
 def test_na_links_are_not_downloaded_or_counted(tmp_path):
     from secr.ai_client import is_real_link, parse_agent_response
     from secr.models import BatchContext
@@ -808,6 +906,87 @@ def test_failed_batch_clears_claim_when_put_back(tmp_path):
     processor.normalize = None
     processor.process("40")
     assert db.claim_calls[-1] == ("40", "PROCESSING", {"clear_claim": True})
+
+
+# ---------------------------------------------------------------- batches that must not loop
+def test_pending_pickup_takes_secr_batches_only():
+    from secr.config import load_config
+
+    root = Path(__file__).resolve().parents[1]
+    proc = (root / "sql" / "ClaimBatches.sql").read_text(encoding="utf-8")
+    pending = proc[proc.index("CREATE PROCEDURE ClaimPendingBatches"):proc.index("DROP PROCEDURE IF EXISTS ReleaseStaleClaims")]
+    assert "RT.Code = 'SECR'" in pending
+    query = load_config(root / "config.yaml").run.pending_batches_query
+    assert "RT.Code = 'SECR'" in query
+
+
+def test_non_secr_batch_gets_its_status_back_and_no_attempt(tmp_path):
+    db, processor = _build(tmp_path, {"50": []})
+    db.report_types["50"] = "ESOS"
+    db.batch_status["50"] = "IN_PROGRESS"
+    processor.note_claimed("50", "PROCESSING")
+    processor.max_retries = 0                                # would give up at once if it were counted
+    r = processor.process("50")
+    assert r.state == "NOT_SECR"
+    assert db.batch_history["50"] == ["PROCESSING"] and "50" not in db.attempts
+
+
+def test_secr_batch_without_files_is_failed_after_its_retries(tmp_path):
+    db, processor = _build(tmp_path, {"51": []})
+    processor.max_retries = 1                                # 2 runs allowed
+    for _ in range(2):
+        processor.note_claimed("51", "PROCESSING")
+        assert processor.process("51").state == "NO_FILES"
+    assert db.attempts["51"] == 2
+    assert db.batch_history["51"] == ["PROCESSING", "FAILED"]   # put back once, then not picked up again
+
+
+def test_claimed_batch_whose_lock_is_busy_gets_its_status_back(tmp_path):
+    db, processor = _build(tmp_path, {"40": [_row("40", 1)]})
+    processor.track_claims, processor.claim_owner = True, "host:1:abc"
+    db.named_locks.add("secr_batch_40")                     # another process is running the batch
+    db.batch_status["40"] = "IN_PROGRESS"
+    processor.note_claimed("40", "PARTIAL_FAILURE")
+    assert processor.process("40").state == "SKIPPED"
+    assert db.batch_status["40"] == "PARTIAL_FAILURE" and db.undo_calls == [("40", "PARTIAL_FAILURE", "host:1:abc")]
+
+    # A status someone else wrote meanwhile (the batch is no longer IN_PROGRESS) is left alone.
+    db.batch_status["40"] = "COMPLETE"
+    processor.note_claimed("40", "PROCESSING")
+    assert processor.process("40").state == "SKIPPED"
+    assert db.batch_status["40"] == "COMPLETE" and len(db.undo_calls) == 1
+
+
+def test_heartbeat_runs_even_when_no_spare_connection_is_free(tmp_path):
+    class SlowAI(FakeAI):
+        def get_csv_links(self, chat_id):
+            time.sleep(0.3)
+            return {"metrics": self.csv_url}
+
+    db, processor = _build(tmp_path, {"40": [_row("40", 1)]})
+
+    @contextlib.contextmanager
+    def no_spare():
+        yield None                                           # every connection of the process is busy
+    db.try_session = no_spare
+    processor.normalize.ai = SlowAI(str(_metrics_csv(tmp_path / "m.csv")))
+    processor.track_claims, processor.claim_owner, processor.heartbeat_seconds = True, "host:1:abc", 0.05
+    assert processor.process("40").state == "SUCCESS"
+    assert len(db.heartbeats) >= 2                           # sent on the batch's own lock connection
+
+
+def test_undo_claim_sql_only_touches_our_in_progress_claim():
+    from secr.db import EsgSession
+
+    class S(_SqlRecorder):
+        def query(self, sql, params=None):
+            return [{"Code": "IN_PROGRESS", "BatchStatusId": 4}, {"Code": "PARTIAL_FAILURE", "BatchStatusId": 6}]
+
+    s = S()
+    assert EsgSession.undo_claim(s, "52", "PARTIAL_FAILURE", "IN_PROGRESS", "host:1:abc") == 1
+    sql, params = s.sql[0]
+    assert sql.endswith("WHERE BatchId = %s AND BatchStatusId = %s AND ClaimedBy = %s")
+    assert params == (6, "52", 4, "host:1:abc")
 
 
 class _SqlRecorder:
@@ -1327,11 +1506,12 @@ def test_without_the_sheet_results_column_every_sheet_is_processed(tmp_path):
     def missing(*_a):
         raise RuntimeError("(1054, \"Unknown column 'SheetResults' in 'field list'\")")
 
+    original = FakeSession.get_sheet_results
     FakeSession.get_sheet_results = missing
     try:
         out = flow.run_file(_ctx(tmp_path), _row("52", 77), get_logger())
     finally:
-        del FakeSession.get_sheet_results
+        FakeSession.get_sheet_results = original  # restore: `del` removed the method for every later test
     assert out.status == st.COMPLETED and db.sheet_results == {}
     assert flow._sheet_results_available is False
 
@@ -1467,3 +1647,159 @@ def test_progress_between():
 
     assert [between(30, 70, d, 4) for d in range(5)] == [30, 40, 50, 60, 70]
     assert between(30, 70, 1, 1000) == 30 and between(75, 99, 0, 0) == 99
+
+
+# ---------------------------------------------------------------- one log file per 6 hours
+def _close_secr_handlers():
+    import logging
+
+    logger = logging.getLogger("secr")
+    for h in list(logger.handlers):
+        logger.removeHandler(h)
+        h.close()
+
+
+def test_runs_of_one_window_share_one_log_file(tmp_path):
+    from datetime import datetime
+
+    from secr.logging_setup import setup_logging
+
+    logs = tmp_path / "logs"
+    try:
+        log1, run1, file1 = setup_logging(logs)
+        log1.info("first run line")
+        log2, run2, file2 = setup_logging(logs)              # AA keeps the session open: a second call
+        log2.info("second run line")
+    finally:
+        _close_secr_handlers()
+    now = datetime.now()
+    assert file1 == file2 == str(logs / f"SECR_{now:%Y%m%d}_{now.hour - now.hour % 6:02d}.log")
+    text = Path(file1).read_text(encoding="utf-8")
+    assert f"[run {run1}]" in text and f"[run {run2}]" in text and run1 != run2
+    assert text.index("first run line") < text.index("second run line")    # appended, nothing overwritten
+    assert text.count("==========") == 4                                   # one "Run ... started" line per run
+    assert [p.name for p in logs.glob("*.log")] == [Path(file1).name]
+
+
+def test_log_rolls_over_every_6_hours_and_per_run_mode_still_works(tmp_path):
+    import logging
+    from datetime import datetime
+
+    import pytest
+
+    from secr.logging_setup import PeriodFileHandler, setup_logging
+
+    handler = PeriodFileHandler(tmp_path)
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    stamps = (
+        (datetime(2026, 12, 4, 5, 59, 59), "a"), (datetime(2026, 12, 4, 6, 0, 0), "b"),
+        (datetime(2026, 12, 4, 11, 30, 0), "c"), (datetime(2026, 12, 4, 17, 0, 0), "d"),
+        (datetime(2026, 12, 4, 23, 59, 59), "e"), (datetime(2026, 12, 5, 0, 0, 1), "f"),
+    )
+    for stamp, msg in stamps:
+        rec = logging.LogRecord("secr", logging.INFO, __file__, 1, msg, None, None)
+        rec.created = stamp.timestamp()
+        handler.handle(rec)
+    handler.close()
+    read = lambda name: (tmp_path / name).read_text(encoding="utf-8").split()  # noqa: E731
+    assert read("SECR_20261204_00.log") == ["a"]
+    assert read("SECR_20261204_06.log") == ["b", "c"]
+    assert read("SECR_20261204_12.log") == ["d"]
+    assert read("SECR_20261204_18.log") == ["e"]
+    assert read("SECR_20261205_00.log") == ["f"]
+    with pytest.raises(ValueError):
+        PeriodFileHandler(tmp_path, hours=5)
+
+    try:
+        _, run_id, file = setup_logging(tmp_path / "per_run", daily=False)
+    finally:
+        _close_secr_handlers()
+    assert Path(file).name.endswith(f"_{run_id}.log")
+
+
+def test_several_processes_append_to_the_same_daily_log(tmp_path):
+    import subprocess
+
+    script = (
+        "import logging, sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]);"
+        "from secr.logging_setup import PeriodFileHandler;"
+        "h = PeriodFileHandler(Path(sys.argv[2])); h.setFormatter(logging.Formatter('%(message)s'));"
+        "log = logging.getLogger('p'); log.addHandler(h); log.setLevel(logging.INFO);"
+        "[log.info('proc %s line %04d ' + 'x' * 200, sys.argv[3], i) for i in range(300)]; h.close()"
+    )
+    root = str(Path(__file__).resolve().parents[1])
+    procs = [subprocess.Popen([sys.executable, "-c", script, root, str(tmp_path), str(n)]) for n in range(4)]
+    assert all(p.wait(timeout=120) == 0 for p in procs)
+    (log_file,) = tmp_path.glob("SECR_*.log")
+    lines = log_file.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 1200                                 # no line lost or overwritten
+    assert all(line.startswith("proc ") and line.endswith("x" * 200) for line in lines)  # none torn apart
+    for n in range(4):
+        mine = [ln for ln in lines if ln.startswith(f"proc {n} ")]
+        assert mine == sorted(mine) and len(mine) == 300
+
+# ---------------------------------------------------------------- empty sheets / files
+def _sheets_workbook(path: Path, sheets: dict) -> Path:
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    wb.remove(wb.active)
+    for name, rows in sheets.items():
+        ws = wb.create_sheet(name)
+        for row in rows:
+            ws.append(row)
+    wb.save(path)
+    return path
+
+
+def test_split_marks_empty_and_header_only_sheets(tmp_path):
+    src = _sheets_workbook(tmp_path / "w.xlsx", {
+        "Data": [["a", "b"], [1, 2]],
+        "Blank": [],
+        "HeaderOnly": [["a", "b"]],
+        "Spaces": [["a"], ["   "], [None]],
+        "NoHeader": [[None], [5], [6]]})
+    res = {r.sheet_name: r for r in split_workbook(src, tmp_path / "out")}
+    assert [n for n, r in res.items() if r.empty] == ["Blank", "HeaderOnly", "Spaces"]
+    assert all(r.ok for r in res.values())                   # empty is not an error
+    assert res["Data"].file_path.exists() and res["NoHeader"].file_path.exists()
+    assert res["Blank"].file_path is None
+
+    for text, empty in (("", True), ("a,b\n", True), ("a,b\n,\n", True), ("a,b\n1,2\n", False)):
+        csv_file = tmp_path / "x.csv"
+        csv_file.write_text(text, encoding="utf-8")
+        assert split_workbook(csv_file, tmp_path / "out")[0].empty is empty, text
+
+
+def _empty_flow(tmp_path, src):
+    import requests_stub  # noqa: F401
+
+    ai = SheetAI(str(_metrics_csv(tmp_path / "m.csv")))
+    db = FakeDb({})
+    flow = NormalizeFlow(db, FakeStorage(src), ai, StagingLoader("tester", True, 5, 1000, get_logger()),
+                         poll_interval=0, max_poll_attempts=5)
+    return db, ai, flow
+
+
+def test_file_without_data_is_data_not_available_and_never_sent_to_the_ai(tmp_path):
+    src = _sheets_workbook(tmp_path / "e.xlsx", {"Portfolio": [["Site", "kWh"]], "Transport": []})
+    db, ai, flow = _empty_flow(tmp_path, src)
+    out = flow.run_file(_ctx(tmp_path), dict(_row("52", 90), FileVersion=1), get_logger())
+
+    assert out.status == st.DATA_NOT_AVAILABLE, out
+    assert "No data available" in out.detail and "Portfolio" in out.detail
+    assert ai.created == [] and ai.polls == {}               # no chat, no upload, no 400 from Odin
+    assert db.status["90"] == st.DATA_NOT_AVAILABLE and db.inserted == {}
+    _, sheets = _sheet_results(db, 90)
+    assert {n: s["status"] for n, s in sheets.items()} == {"Portfolio": "NO_DATA", "Transport": "NO_DATA"}
+
+
+def test_empty_sheets_next_to_data_sheets_do_not_fail_the_file(tmp_path):
+    src = _sheets_workbook(tmp_path / "m.xlsx", {"Metrics": [["a"], [1]], "Notes": [["only a title"]]})
+    db, ai, flow = _empty_flow(tmp_path, src)
+    out = flow.run_file(_ctx(tmp_path), dict(_row("52", 91), FileVersion=1), get_logger())
+
+    assert out.status == st.COMPLETED, out
+    assert ai.created == ["Sheet_Metrics.xlsx"]              # only the sheet with data went to the AI
+    _, sheets = _sheet_results(db, 91)
+    assert sheets["Metrics"]["status"] == "COMPLETED" and sheets["Notes"]["status"] == "NO_DATA"

@@ -87,9 +87,10 @@ Batch states in the summary / AA output:
 | `SUCCESS` | every file finished `COMPLETED` or `DATA_NOT_AVAILABLE` |
 | `COMPLETED_WITH_FILE_ERRORS` | batch ran to the end, at least one file failed (exit code 2) |
 | `FAILED` | the batch itself crashed (exit code 1); its files still in progress are set to failed |
-| `NO_FILES` | no valid SECR file rows for the batch (not an error; status put back if the batch was claimed) |
+| `NO_FILES` | SECR batch with no valid file rows (all deleted / not valid). Counted as an attempt: the status is put back until its retries are used up, then it is set to `batch_status_retries_exhausted` (`FAILED`) so it is not picked up on every run |
+| `NOT_SECR` | the batch's report type is not SECR: status put back, nothing counted or processed (it belongs to another system) |
 | `ALREADY_COMPLETED` | rerun and every file was already done; nothing loaded, batch set `COMPLETE` |
-| `SKIPPED` | another process holds the batch (DB lock) or it is `IN_PROGRESS` elsewhere |
+| `SKIPPED` | another process holds the batch (DB lock) or it is `IN_PROGRESS` elsewhere. A batch pending mode had just claimed gets its previous status back (only if it is still `IN_PROGRESS` and claimed by this process) |
 | `LOCKED` | its `FileUploadBatch` row is locked by another DB session (MySQL 1205, e.g. an uncommitted Workbench transaction): skipped completely, nothing read or loaded, status unchanged (exit code 2). `COMMIT`/`ROLLBACK` that session and run again |
 
 ## Template recognition and Python normalization (Portfolio)
@@ -198,7 +199,10 @@ Start it with `pending: true` from AA, or `run --pending` on the command line.
    ```
    Only one session can change the row. A second system, or a second bot, gets 0 rows and moves on to the next
    batch. The status the batch had is kept and put back if the batch fails or has no files.
-3. **Stored procedures** (`sql/ClaimBatches.sql`, not installed automatically):
+   Only **SECR batches** are taken: `ClaimPendingBatches` and the shipped `pending_batches_query` join
+   `Report` / `RefReportType` and keep `RT.Code = 'SECR'`. Batches of other report types in the same statuses
+   belong to other systems; SECR never sets them `IN_PROGRESS`.
+3. **Stored procedures** (`sql/ClaimBatches.sql`, not installed automatically; re-run the file after it changes):
    * `ClaimPendingBatches(limit, codes, in_progress_code, exclude_ids, claimed_by)` claims up to `limit`
      batches and returns them as a result set (`BatchId`, `PreviousCode`). SECR calls it when
      `claim_procedure: ClaimPendingBatches` is set, so all claims happen in one database call.
@@ -246,7 +250,8 @@ for ever. Run `sql/AddClaimColumns.sql` once, then `sql/ClaimBatches.sql`, and t
 * **On claim:** `ClaimedAt = NOW()` and `ClaimedBy = <host>:<pid>:<run id>` are written, and
   `ClaimPreviousStatusId` keeps the status to go back to.
 * **While the batch runs:** a heartbeat refreshes `ClaimedAt` every `claim_heartbeat_seconds` (60). A long batch
-  (AI, `CalculateInvoiceData`) therefore never looks stale.
+  (AI, `CalculateInvoiceData`) therefore never looks stale. The heartbeat is sent on the connection the batch
+  already holds for its DB lock, so it is never skipped when every other connection of the process is busy.
 * **When the batch ends or is put back:** the three columns are emptied.
 * **Before claiming new batches,** pending mode releases stale ones. These are `IN_PROGRESS` batches whose
   `ClaimedAt` is older than `stale_claim_minutes` (30).
@@ -268,7 +273,8 @@ limit, a file that always fails would be retried on every run. `sql/AddAttemptCo
 `FileUploadBatch.AttemptCount`, which caps this:
 
 * Each run that starts processing a batch's files adds 1 to `AttemptCount`. The first run makes it 1. A batch
-  with no files to process (`NO_FILES`, `ALREADY_COMPLETED`, skipped or locked) is not counted.
+  with nothing left to process (`ALREADY_COMPLETED`, `NOT_SECR`, skipped or locked) is not counted. A SECR batch
+  with no valid files (`NO_FILES`) is counted, so it is not picked up forever.
 * `max_batch_retries: 3` allows 1 first run + 3 retries = 4 runs at most.
 * When the last allowed run still has failed files (or fails outright), the batch is set to
   `batch_status_retries_exhausted` (`FAILED`) instead of `PARTIAL_FAILURE`. That status is not in
@@ -357,7 +363,17 @@ Batch progress = the average over its files (query in the SQL file).
 
 ## Logging
 
-Each run writes one log file to `run.log_dir` (its path is in the AA output as `log_file`), and the same lines go to the console.
+All runs write to **one log file per 6 hours**, `run.log_dir\SECR_<yyyymmdd>_<HH>.log` with `HH` = `00`, `06`,
+`12` or `18` (the start of the window; `run.log_file_hours` changes the length). Its path is in the AA
+output as `log_file`, and the same lines go to the console.
+
+* Each run appends to the current window's file and starts with `========== Run <id> started (pid N) ==========`. To read
+  one run only, search for `[run <id>]`.
+* A run that crosses a window boundary (e.g. 12:00) carries on in the next window's file.
+* Several bots or processes can write to the same file at once. Each line is written under a lock on
+  `SECR.log.lock` in the log folder, so lines from different processes are never lost or overwritten.
+* `run.daily_log_file: false` restores one new file per run (`SECR_<yyyymmdd>_<hhmmss>_<run id>.log`).
+* Old files are not deleted automatically.
 Every line shows the run, the thread, the module and the batch/file it belongs to:
 
 ```
@@ -407,6 +423,9 @@ All Odin calls and CSV downloads share one cap: odin.max_parallel_requests = 20
     table. They run after the staging lock is released, under a lock per report and procedure
     (`secr_report_<id>_<proc>`).
   * So another batch can load `Staging_Invoices` while `CalculateInvoiceData` (about 2 minutes) runs.
+  * Every portfolio load (AI-normalized or Daisy) also re-runs `CalculateInvoiceData` for the report, after
+    `LoadPortfolioData` (and `UpdatePortfolioDerivedFields`), so invoices already loaded are recalculated
+    against the new portfolio.
   * One procedure call itself cannot be split; it runs as fast as MySQL runs it.
 * **API cap:** `odin.max_parallel_requests` limits the Odin calls and CSV downloads in flight across **all**
   files and batches. Lower it if Odin returns HTTP 429 (rate limit).
@@ -432,7 +451,8 @@ All Odin calls and CSV downloads share one cap: odin.max_parallel_requests = 20
     1203 / 1226), the worker tries again every `connect_retry_seconds`, and at once when one of ours closes,
     until the database accepts it ("ESG DB refused a new connection …; waiting for the database to have room").
 
-  Extra bulk-insert connections and heartbeats never wait: they are skipped if either limit is reached. The
+  Extra bulk-insert connections never wait: they are skipped if either limit is reached. Heartbeats use the
+  batch's own lock connection. The
   DB's `max_connections` and current connection count are logged at start-up.
   Lower `max_parallel_files_per_batch` if the Odin API rate-limits you.
 
@@ -443,11 +463,14 @@ All Odin calls and CSV downloads share one cap: odin.max_parallel_requests = 20
 | `run` | `max_parallel_batches` / `max_parallel_files_per_batch` | 10 / 4 | batches at once / files of one batch at once |
 | `run` | `max_db_connections` | 20 | max connections this process opens (min `max_parallel_batches + 1`; past it workers wait) |
 | `run` | `work_dir`, `log_dir` | `work`, `logs` | local temp folder (deleted per batch) and log folder; `%VARS%` expanded, relative = from the config file's folder |
+| `run` | `daily_log_file` | true | shared log files (`SECR_<yyyymmdd>_<HH>.log`) for all runs; false = one file per run |
+| `run` | `log_file_hours` | 6 | hours per shared log file; must divide 24 (6 = files starting 00, 06, 12, 18) |
 | `run` | `keep_work_files` | false | keep downloaded / split / CSV files for debugging |
 | `run` | `created_by` | OS user | passed to `LoadHHData` / `CalculateInvoiceData` |
 | `run` | `serialize_staging_loads`, `staging_lock_timeout_seconds` | true, 900 | one load per staging table at a time (MySQL `GET_LOCK`) |
 | `run` | `insert_chunk_size`, `insert_connections`, `parallel_insert_min_rows` | 1000, 4, 20000 | bulk insert tuning |
 | `run` | `skip_completed_files`, `completed_statuses`, `clear_staging_before_load` | true, `[COMPLETED, DATA_NOT_AVAILABLE]`, true | rerun behaviour |
+| `run` | `skip_sheet_keywords` | `[instruction, start, lookup, comparison, original, qa action, "=list", "=lists"]` | a sheet whose name contains one of these words (any case) is not split, sent to the AI or loaded; `=word` matches the whole name only (`=list` skips `List`, not `Site List`); `[]` = skip none. The bot used `instructions`, so a sheet named `Instruction` was processed; now it is skipped |
 | `run` | `batch_status_in_progress`, `batch_status_on_file_errors` | `IN_PROGRESS`, `PARTIAL_FAILURE` | batch status codes written to `RefBatchStatus` |
 | `run` | `claimable_statuses`, `pending_batches_query` | `[PROCESSING, PARTIAL_FAILURE]`, none | which batches pending mode takes |
 | `run` | `claim_procedure`, `claim_batch_procedure`, `release_stale_procedure` | empty | stored procedure names; empty = Python runs the same SQL (the shipped `config.yaml` sets all three) |
@@ -500,6 +523,7 @@ Status codes written to `UploadedFile` and `FileUploadBatch` are the same as in 
 | Batch `COMPLETE` | set before the Daisy sync ran | set after all files of the batch finished |
 | Batch with failed files | `COMPLETE` | `PARTIAL_FAILURE` if that code exists in `RefBatchStatus`, else `COMPLETE` |
 | SQL | values pasted into SQL, quotes escaped by hand | parameterised queries everywhere |
+| Sheet (or CSV) with no data rows: empty, or a header row only | sent to the AI, which fails (`400 Client Error` on `/v4/chat/message`) | not sent to the AI. In `SheetResults` it is `NO_DATA`, which is not a failure. If no sheet of the file has data, the file is `DATA_NOT_AVAILABLE` ("No data available in the file: ...") |
 | AI answered without any CSV link | counted as success | counted as failed for that sheet |
 | AI returns `NA` for a category | — | only real `http(s)` links are used. `NA` / `N/A` / `null` / empty values are left out: not downloaded, not counted as failures, not added to `CategoryRecognized` |
 | A sheet failed in AI but the rest loaded | final status `COMPLETED` | final status `PARTIAL_FAILURE` |

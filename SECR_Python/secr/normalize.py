@@ -74,6 +74,8 @@ class NormalizeFlow:
         self.submit_retry_backoff = float(submit_retry_backoff)
         # Rerun: skip the sheets UploadedFile.SheetResults lists as COMPLETED (False = force: redo all).
         self.resume_sheets = True
+        # Sheets whose name contains one of these words are skipped (run.skip_sheet_keywords; None = default).
+        self.skip_sheet_keywords = None
         # None until the first read: False when UploadedFile.SheetResults does not exist (column not added).
         self._sheet_results_available: bool | None = None
         # UploadedFile.ProgressPercent (shared with the Daisy flow by runner.build)
@@ -164,7 +166,8 @@ class NormalizeFlow:
         # 2. Split into one workbook per sheet (non-Excel files pass through)
         try:
             with timed_step(log, "Step 2/4 split workbook into sheets"):
-                split = split_workbook(local, work / "sheets", skip=done)
+                split = split_workbook(local, work / "sheets", skip=done,
+                                       skip_keywords=self.skip_sheet_keywords)
         except Exception as exc:
             msg = f"Unable to split the file: {exc}"
             log.error(msg)
@@ -176,12 +179,25 @@ class NormalizeFlow:
             results.record(bad.sheet_name, "").fail(sr.STAGE_SPLIT, bad.error)
             split_errors += f" {bad.sheet_name}: could not be split ({bad.error})."
         split_failed = sum(1 for s in split if not s.ok)
-        sheets = [_Sheet(s.sheet_name, s.file_path) for s in split if s.ok]
+        # Empty / header-only sheets are not sent to the AI (Odin rejects them with HTTP 400) and are not failures.
+        empty = [s.sheet_name for s in split if s.ok and s.empty]
+        for name in empty:
+            results.record(name, "").no_data()
+        if empty:
+            log.info("%d sheet(s) without data, not sent to the AI: %s", len(empty), ", ".join(empty))
+        sheets = [_Sheet(s.sheet_name, s.file_path) for s in split if s.ok and not s.empty]
         records = {s.name: results.record(s.name, s.path.name) for s in sheets}
         self._status(file_id, st.PARSED, log=log)
         self.progress.set(file_id, pg.SPLIT_DONE, log)
         log.info("%d sheet(s) to normalize: %s", len(sheets), ", ".join(s.name for s in sheets) or "none")
-        if not sheets:  # the data sheets were completed by earlier runs (or only failed to split)
+        if not sheets and empty and not done and not split_failed:
+            # Nothing in the file to normalize: say so instead of calling the AI and failing.
+            self._save_results(file_id, results, log)
+            msg = f"No data available in the file: no data rows in sheet(s) {', '.join(empty)}"
+            log.warning("%s -> status %s", msg, st.DATA_NOT_AVAILABLE)
+            self._status(file_id, st.DATA_NOT_AVAILABLE, msg, log=log)
+            return FileOutcome(file_id, file_name, "normalize", st.DATA_NOT_AVAILABLE, msg)
+        if not sheets:  # the data sheets were completed by earlier runs (or only failed to split / are empty)
             self._save_results(file_id, results, log)
             final = st.roll_up(len(done), split_failed, all_ok=st.COMPLETED, none_ok=st.FAILED)
             self._status(file_id, final, split_errors or None, append=True, log=log)

@@ -8,6 +8,8 @@ run:
                                     # must be >= max_parallel_batches + 1. Past it, workers wait for a free one.
   work_dir: "%TEMP%\\SECR_work"     # local per-batch temp folders (deleted after each batch); keep it short and local
   log_dir: ./logs
+  daily_log_file: true              # shared log files (SECR_<yyyymmdd>_<HH>.log) for all runs; false = one file per run
+  log_file_hours: 6                 # new shared log file every N hours (must divide 24): 00, 06, 12, 18
   keep_work_files: false            # true = keep downloaded/split/CSV files for debugging
   created_by: ""                    # passed to LoadHHData / CalculateInvoiceData; default = OS user
   serialize_staging_loads: true     # one load per staging table at a time (MySQL GET_LOCK)
@@ -17,11 +19,18 @@ run:
   parallel_insert_min_rows: 20000   # rows per extra connection; smaller files use one connection
   batch_status_in_progress: IN_PROGRESS   # RefBatchStatus code set when a batch is picked up ("" = leave it)
   batch_status_on_file_errors: PARTIAL_FAILURE   # final batch status when some files failed (else COMPLETE)
+<<<<<<< HEAD
   # Categories normalized in Python instead of the AI agent, after the S3 download: each sheet's template /
   # category is recognised from its headers, and a confident match is normalized by secr/<category>.py.
   # Only "portfolio" exists so far. [] = every sheet goes to the AI agent (as before).
   python_categories: []
   python_fallback_to_ai: true       # a sheet Python cannot normalize or load goes to the AI agent (false: it fails)
+=======
+  # Sheets whose name CONTAINS one of these words (any case) are not split, sent to the AI or loaded.
+  # "instruction" also matches "Instructions" / "Instruction Sheet". [] = skip no sheet; leave out = this list.
+  # "=word" matches the WHOLE name only: "=list" skips "List" but not a data sheet such as "Site List".
+  skip_sheet_keywords: [instruction, start, lookup, comparison, original, qa action, "=list", "=lists"]
+>>>>>>> 5482f2256d6fe442a3076ce9854c898f0c8e7895
   # Pending mode (AA pending = true / CLI --pending): batches are claimed atomically and free slots are refilled
   claimable_statuses: [PROCESSING, PARTIAL_FAILURE]   # must match pending_batches_query below
   claim_procedure: ClaimPendingBatches   # pending mode: claim up to N batches in one call ("" = one by one, see below)
@@ -37,7 +46,8 @@ run:
   batch_status_retries_exhausted: FAILED   # set when the last retry still fails; not claimable, so never picked up again
   # Optional, used by "run --pending". Must return a BatchId column. Example only - adjust to
   # however new batches are flagged in your DB:
-  pending_batches_query: "SELECT FB.BatchId FROM FileUploadBatch FB JOIN RefBatchStatus B ON B.BatchStatusId = FB.BatchStatusId WHERE B.Code = 'PROCESSING' OR B.Code = 'PARTIAL_FAILURE' ORDER BY FB.BatchId"
+  # SECR batches only: other report types in these statuses belong to other systems.
+  pending_batches_query: "SELECT FB.BatchId FROM FileUploadBatch FB JOIN RefBatchStatus B ON B.BatchStatusId = FB.BatchStatusId JOIN Report R ON R.Id = FB.ReportId JOIN RefReportType RT ON RT.ReportTypeId = R.ReportTypeId WHERE RT.Code = 'SECR' AND B.Code IN ('PROCESSING', 'PARTIAL_FAILURE') ORDER BY FB.BatchId"
   # Who uploaded each batch, so AA can e-mail the result to that person only (output "recipients").
   # One %s = BatchId; the first column must be the uploader's e-mail address. If CreatedBy holds a user
   # name / id instead, join the users table here, e.g.
