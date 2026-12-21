@@ -140,6 +140,9 @@ class RunConfig:
     # Sheets whose name contains one of these words (any case) are not split, sent to the AI or loaded.
     # "=word" = only a sheet with exactly that name.
     skip_sheet_keywords: tuple = SKIP_SHEET_KEYWORDS
+    # Sheets laid out exactly like a standard template are normalized by Python rules (secr/rule_normalizer.py);
+    # every other sheet goes to the AI. False = every sheet goes to the AI.
+    rule_based_normalization: bool = True
 
 
 @dataclass
@@ -275,6 +278,7 @@ def load_config(path: str | Path) -> AppConfig:
         max_batch_retries=int(r.get("max_batch_retries", 3) if r.get("max_batch_retries", 3) is not None else -1),
         batch_status_retries_exhausted=str(r.get("batch_status_retries_exhausted") or "FAILED").strip().upper(),
         skip_sheet_keywords=_keywords(r.get("skip_sheet_keywords")),
+        rule_based_normalization=bool(r.get("rule_based_normalization", True)),
     )
 
     n = _section(raw, "notify")

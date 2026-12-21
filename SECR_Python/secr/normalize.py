@@ -28,11 +28,13 @@ from pathlib import Path
 from typing import Any
 
 from . import progress as pg
+from . import rule_normalizer as rn
 from . import sheet_results as sr
 from . import status as st
 from .ai_client import CATEGORY_DISPLAY_NAMES, AIUsageLimitError, OdinClient, is_real_link
 from .db import EsgDb
 from .downloader import download_link, filename_from_url
+from .dropdowns import DropdownReference
 from .excel_split import split_workbook
 from .loader import NORMALIZED_SPECS, StagingLoader
 from .logging_setup import ContextLogger, get_logger, log_context, timed_step
@@ -50,6 +52,9 @@ class _Sheet:
     links: dict[str, str] = field(default_factory=dict)
     error: str = ""
     answered: bool = False
+    # Normalized locally by rule_normalizer (the sheet is one of the standard templates): {category key: CSV}.
+    # Such a sheet never goes to the AI.
+    csvs: dict[str, Path] = field(default_factory=dict)
 
 
 class NormalizeFlow:
@@ -73,6 +78,11 @@ class NormalizeFlow:
         self.resume_sheets = True
         # Sheets whose name contains one of these words are skipped (run.skip_sheet_keywords; None = default).
         self.skip_sheet_keywords = None
+        # Sheets laid out exactly like a standard template are normalized by Python rules; the rest go to the AI
+        # (run.rule_based_normalization; False = every sheet goes to the AI, as before).
+        self.rule_based = True
+        self._dropdowns: DropdownReference | None = None  # read on first use (_dropdown_reference)
+        self._dropdown_lock = threading.Lock()
         # None until the first read: False when UploadedFile.SheetResults does not exist (column not added).
         self._sheet_results_available: bool | None = None
         # UploadedFile.ProgressPercent (shared with the Daisy flow by runner.build)
@@ -181,6 +191,7 @@ class NormalizeFlow:
         self._status(file_id, st.PARSED, log=log)
         self.progress.set(file_id, pg.SPLIT_DONE, log)
         log.info("%d sheet(s) to normalize: %s", len(sheets), ", ".join(s.name for s in sheets) or "none")
+        ai_sheets = self._apply_rules(sheets, work / "rules", log)
         if not sheets and empty and not done and not split_failed:
             # Nothing in the file to normalize: say so instead of calling the AI and failing.
             self._save_results(file_id, results, log)
@@ -196,13 +207,17 @@ class NormalizeFlow:
                                split_errors.strip() or f"all {len(done)} sheet(s) already completed")
 
         # 3. AI normalization: submit every sheet, then poll all chats together
-        with timed_step(log, "Step 3/4 AI normalization (submit + poll)"):
-            self._submit(ctx, file_id, sheets, log)
-            self.progress.set(file_id, pg.SUBMITTED, log)
-            self._poll(ctx, file_id, sheets, log)
+        # (sheets the template rules already normalized are not sent)
+        if ai_sheets:
+            with timed_step(log, "Step 3/4 AI normalization (submit + poll)"):
+                self._submit(ctx, file_id, ai_sheets, log)
+                self.progress.set(file_id, pg.SUBMITTED, log)
+                self._poll(ctx, file_id, ai_sheets, log)
+        else:
+            log.info("Step 3/4 AI normalization skipped: every sheet was normalized by the template rules")
         self.progress.set(file_id, pg.AI_DONE, log)
-        ai_ok = [s for s in sheets if s.links]
-        ai_failed = [s for s in sheets if not s.links]
+        ai_ok = [s for s in sheets if s.links or s.csvs]
+        ai_failed = [s for s in ai_sheets if not s.links]
         ai_errors = "".join(f" {s.name}: {s.error or 'no CSV link returned'}." for s in ai_failed)
         for bad in ai_failed:
             records[bad.name].fail(sr.STAGE_AI if bad.chat_id else sr.STAGE_SUBMIT,
@@ -213,7 +228,7 @@ class NormalizeFlow:
         log.info("AI result: %d sheet(s) OK, %d failed -> %s", len(ai_ok), len(ai_failed), ai_status)
         for bad in ai_failed:
             log.warning("AI failed for sheet '%s': %s", bad.name, bad.error or "no CSV link returned")
-        for key in sorted({k for s in ai_ok for k in s.links}):
+        for key in sorted({k for s in ai_ok for k in (*s.links, *s.csvs)}):
             self._db(lambda s, k=key: s.add_recognized_category(file_id, CATEGORY_DISPLAY_NAMES[k]), log)
         if not ai_ok:
             log.warning("No sheet was normalized; nothing to load")
@@ -224,23 +239,28 @@ class NormalizeFlow:
         carried = 0
         for sheet in ai_ok:
             rec = records[sheet.name]  # the new answer decides: earlier failures it no longer returns are dropped
-            rec.categories = {k: c for k, c in rec.categories.items() if c.ok or k in sheet.links}
-            for key in [k for k in sheet.links if k in records[sheet.name].categories
+            rec.categories = {k: c for k, c in rec.categories.items()
+                              if c.ok or k in sheet.links or k in sheet.csvs}
+            for key in [k for k in (*sheet.links, *sheet.csvs) if k in records[sheet.name].categories
                         and records[sheet.name].categories[k].ok]:
                 log.info("Sheet %s: %s was already loaded in an earlier run; not loaded again", sheet.name, key)
-                del sheet.links[key]
+                sheet.links.pop(key, None)
+                sheet.csvs.pop(key, None)
                 carried += 1
 
         log.info("Step 4/4 download and load %d normalized CSV(s) - started",
-                 sum(len(s.links) for s in ai_ok))
+                 sum(len(s.links) + len(s.csvs) for s in ai_ok))
         step_started = time.monotonic()
 
-        # 4a. Download every normalized CSV in parallel
+        # 4a. Download every normalized CSV in parallel (a rule-based CSV is already local: no link)
         tasks = [(sheet, key, link, work / "csv" / f"{idx:02d}_{key}.csv")
                  for idx, sheet in enumerate(ai_ok, 1) for key, link in sheet.links.items()]
+        tasks += [(sheet, key, None, path) for sheet in ai_ok for key, path in sheet.csvs.items()]
 
         def download(task):
             sheet, key, link, csv_path = task
+            if link is None:
+                return None
             try:
                 log.info("Downloading %s CSV for sheet '%s': %s", key, sheet.name, filename_from_url(link))
                 with self._api_call():
@@ -294,6 +314,44 @@ class NormalizeFlow:
                  f", {ok_total - loaded} completed earlier" if ok_total > loaded else "")
         return FileOutcome(file_id, file_name, "normalize", final,
                            (split_errors + ai_errors + "".join(load_errors)).strip())
+
+    def _dropdown_reference(self, log) -> DropdownReference | None:
+        """The dropdown mapping and metric reference tables, read once per run (None when they cannot be read: the
+        Transport, Other Fuels and Metrics sheets then go to the AI instead of being normalized unchecked)."""
+        with self._dropdown_lock:
+            if self._dropdowns is None:
+                try:
+                    with self.db.session() as s:
+                        self._dropdowns = DropdownReference.from_session(s)
+                    log.info("Dropdown / metric reference tables read: %d other-fuel, %d vehicle, %d transport, %d metric rows",
+                             len(self._dropdowns.other_fuels), len(self._dropdowns.vehicles),
+                             len(self._dropdowns.conversions), len(self._dropdowns.metric_types))
+                except Exception as exc:
+                    log.warning("Dropdown / metric reference tables cannot be read (%s): Transport, Other Fuels and Metrics "
+                                "sheets go to the AI", exc)
+            return self._dropdowns
+
+    def _apply_rules(self, sheets: list[_Sheet], out_dir: Path, log) -> list[_Sheet]:
+        """Normalize every sheet that is laid out like a standard template with the Python rules.
+
+        Returns the sheets that still need the AI: the ones that are not a template, and any sheet the rules
+        could not finish (the rules never raise; a failure is logged and the sheet falls back to the AI).
+        """
+        if not self.rule_based:
+            return list(sheets)
+        remaining = []
+        dropdowns = self._dropdown_reference(log)
+        for sheet in sheets:
+            outcome = rn.try_normalize(sheet.path, out_dir, dropdowns=dropdowns)
+            if outcome.matched:
+                sheet.csvs = dict(outcome.csvs)
+                log.info("Sheet '%s' is the %s template: normalized by rules (%d row(s), %d with issues kept "
+                         "and flagged); not sent to the AI", sheet.name, outcome.label, outcome.rows,
+                         outcome.flagged_rows)
+            else:
+                log.info("Sheet '%s' does not follow a template (%s): sent to the AI", sheet.name, outcome.reason)
+                remaining.append(sheet)
+        return remaining
 
     def _submit(self, ctx: BatchContext, file_id: str, sheets: list[_Sheet], log) -> None:
         """Create a chat and upload the sheet for every sheet, in parallel."""

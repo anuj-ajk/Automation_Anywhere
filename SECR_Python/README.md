@@ -28,7 +28,7 @@ pip install -r requirements.txt
 
 You also need the Microsoft ODBC Driver for SQL Server for the Energy Manager / NAV connections.
 
-Tests (no real DB / S3 / Odin needed, 51 tests): `python -m pytest tests`
+Tests (no real DB / S3 / Odin needed): `python -m pytest tests`
 
 **Work folder:** set `run.work_dir` to a short **local** folder, for example `%TEMP%\SECR_work` or `C:\SECR_work`.
 Environment variables are expanded.
@@ -92,6 +92,34 @@ Batch states in the summary / AA output:
 | `ALREADY_COMPLETED` | rerun and every file was already done; nothing loaded, batch set `COMPLETE` |
 | `SKIPPED` | another process holds the batch (DB lock) or it is `IN_PROGRESS` elsewhere. A batch pending mode had just claimed gets its previous status back (only if it is still `IN_PROGRESS` and claimed by this process) |
 | `LOCKED` | its `FileUploadBatch` row is locked by another DB session (MySQL 1205, e.g. an uncommitted Workbench transaction): skipped completely, nothing read or loaded, status unchanged (exit code 2). `COMMIT`/`ROLLBACK` that session and run again |
+
+## Template sheets: Python rules first, the AI as fallback
+
+Before a sheet is sent to the AI, `secr/rule_normalizer.py` checks its header row against the standard client
+templates (Portfolio, Landlord, Invoices, Half-Hourly Data, Transport, Other Fuels, Metrics, Energy Efficiency; the
+layouts are `TEMPLATES` in that file and match `D:\Automation_Anywhere\Templates`).
+
+* **Match:** every template column is present (order, case and punctuation do not matter; `Notes` may be missing) and
+  there is no other column. The sheet is normalized with Python rules into the same CSV the AI returns (same columns,
+  `Error_*` columns, `Normalization_Confidence`), then loaded as usual. No chat is created for it.
+* **No match** (another layout, an extra column, a title row above the header, data in a column without a heading,
+  two templates matching) or **any unexpected error in the rules:** the sheet goes to the AI exactly as before. The log
+  line `Sheet '<name>' does not follow a template (<why>)` says why.
+* **Rows are never dropped.** As in the agent prompt, a row with a problem is kept and the problem is written on it
+  (`INCOMPLETE_DATA`, `INVALID_DATE_FORMAT`, `INVALID_QUANTITY_FORMAT`, `INVALID_MAPPING`,
+  `CONFLICTING_CONTRACT_DATES`). Dates become `YYYY-MM-DD` (day first), negatives are kept.
+* **Dropdown tables:** Transport and Other Fuels rows are checked against `DropdownTransportVehicleMapping`,
+  `DropdownTransportConversionMapping` and `DropdownOtherFuelMapping` (active, not deleted rows, read once per run).
+  Transport: category -> vehicle -> fuel -> unit type and vehicle class (a BEV / PHEV class may be written as in the
+  template, the table's `Electricity: ...` / `Fuel: ...` form is used). Other Fuels: emission source -> fuel -> unit.
+  The unit type written is the table's own text (`Volume litres`, `Weight - kg` ...). A value not in the tables is kept
+  and flagged `INVALID_MAPPING`. If the tables cannot be read, Transport, Other Fuels and Metrics sheets go to the AI.
+* **Metrics:** the metric is matched (code or name, any case) to the standard `RefMetricType` and written as the
+  table's name; the scope is matched to `RefMetricScope` the same way (blank stays blank = Global including UK, an
+  unknown scope is flagged `INVALID_MAPPING`). A metric that is not a standard type is kept as written without an error:
+  `LoadMetricInputData` flags it `UNKNOWN_METRIC_TYPE` and the analyst picks or adds it in Review Data.
+* A file with some template sheets and some other sheets is split: the template sheets use the rules, the others the AI.
+* `run.rule_based_normalization: false` in `config.yaml` sends every sheet to the AI again.
 
 ## Calling it from Automation Anywhere
 

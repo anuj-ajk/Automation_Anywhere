@@ -86,6 +86,7 @@ def build(cfg: AppConfig, debug: bool = False) -> tuple[BatchProcessor, EsgDb, N
                                   submit_retry_backoff=cfg.odin.submit_retry_backoff_seconds)
         normalize.resume_sheets = cfg.run.skip_completed_files  # force: every sheet again
         normalize.skip_sheet_keywords = cfg.run.skip_sheet_keywords
+        normalize.rule_based = cfg.run.rule_based_normalization
     except Exception as exc:
         log.warning("Normalize flow disabled: %s", exc)
     try:
@@ -144,6 +145,7 @@ def _log_settings(cfg: AppConfig, log) -> None:
              cfg.odin.max_poll_attempts, cfg.odin.max_parallel_sheets, cfg.odin.max_parallel_requests,
              cfg.sources.environment)
     log.info("Sheets skipped when their name contains ('=' = is exactly): %s", ", ".join(r.skip_sheet_keywords) or "(none)")
+    log.info("Template sheets normalized by Python rules before the AI: %s", r.rule_based_normalization)
     log.info("Secrets: %s", ", ".join(f"{v}={'set' if os.environ.get(v) else 'NOT SET'}" for v in _SECRET_VARS))
 
 

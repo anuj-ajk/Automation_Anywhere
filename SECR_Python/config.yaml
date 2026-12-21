@@ -23,6 +23,10 @@ run:
   # "instruction" also matches "Instructions" / "Instruction Sheet". [] = skip no sheet; leave out = this list.
   # "=word" matches the WHOLE name only: "=list" skips "List" but not a data sheet such as "Site List".
   skip_sheet_keywords: [instruction, start, lookup, comparison, original, qa action, "=list", "=lists"]
+  # A sheet whose header row is exactly one of the standard templates (Portfolio, Landlord, Invoices, Half-Hourly
+  # Data, Transport, Other Fuels, Metrics, Energy Efficiency) is normalized by Python rules and never sent to the
+  # AI. Any other layout still goes to the AI. false = every sheet goes to the AI.
+  rule_based_normalization: true
   # Pending mode (AA pending = true / CLI --pending): batches are claimed atomically and free slots are refilled
   claimable_statuses: [PROCESSING, PARTIAL_FAILURE]   # must match pending_batches_query below
   claim_procedure: ClaimPendingBatches   # pending mode: claim up to N batches in one call ("" = one by one, see below)
