@@ -297,6 +297,7 @@ Company level metric data. A metric is a company-level measure (for example, a b
 | Date_To | Date |
 | Measurement_Unit | String |
 | Subsidiary_Company | String |
+| Metric_Scope | String |
 | Normalization_Confidence | String |
 | Reason_for_Confidence | String |
 
@@ -362,6 +363,13 @@ For each identified data category, apply the following standardized process:
     *   It applies only when Fuel is `BEV` or `PHEV`. If it is given for another fuel, keep the value and record `INVALID_MAPPING`.
     *   If it is not a number, or is outside 0 to 100 after conversion, keep the source value and record `INVALID_QUANTITY_FORMAT`.
     *   Never use it to change `Units`: the platform applies the percentage when it calculates emissions.
+*   **Metric_Scope** (Metrics only): the part of the group the metric value covers. Write exactly one of:
+    *   `Global (including UK)`: the whole group, UK and non-UK operations together. Also for `Global`, `Group`, `Total`, `Worldwide` or `All operations`.
+    *   `UK company level`: the UK operations only. Also for `UK`, `UK only`, `United Kingdom` or `UK company`.
+    *   `Global (excluding UK)`: every operation outside the UK. Also for `Non-UK`, `Outside UK`, `International` or `Rest of world`.
+    *   Take it from a source column or label such as `Metric Scope`, `Scope`, `Coverage`, `Region` or `UK / Global`. A heading, sheet name or file section that names one scope applies to every record under it. The same metric may appear once per scope: keep each as its own row.
+    *   Leave it blank when the source does not say: blank is loaded as `Global (including UK)`. Do not infer it from `Subsidiary_Company`, a country or the currency, and do not record an error for a blank value.
+    *   If the source gives a value that fits none of the three, keep the source value and record `INVALID_MAPPING`.
 *   Set `Normalization_Confidence` to `High`, `Medium` or `Low`. Use `Reason_for_Confidence` for a short reason, such as the field that was inferred or mapped.
 
 **Validate** against field requirements and dropdown mappings:

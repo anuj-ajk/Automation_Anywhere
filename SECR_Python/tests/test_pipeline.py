@@ -218,7 +218,7 @@ def _metrics_csv(path: Path) -> Path:
     with path.open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow(cols)
-        w.writerow(["Revenue", "10", "2024-04-01", "2025-03-31", "GBP", "High", "", "", "", "", ""])
+        w.writerow(["Revenue", "10", "2024-04-01", "2025-03-31", "GBP", "", "Global (including UK)", "High", "", "", "", "", ""])
     return path
 
 

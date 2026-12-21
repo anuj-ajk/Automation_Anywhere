@@ -100,7 +100,7 @@ NORMALIZED_SPECS: dict[str, LoadSpec] = {
     "metrics": LoadSpec(
         "metrics", "Staging_Metrics",
         _m("Company_Level_Metric_Type", "Units", "Date_From", "Date_To", "Measurement_Unit", "Subsidiary_Company",
-           *ERROR_COLS),
+           "Metric_Scope", *ERROR_COLS),
         (_LOAD("LoadMetricInputData"),),
     ),
     "energy_efficiency_narrative": LoadSpec(
