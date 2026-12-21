@@ -474,7 +474,7 @@ def _half_hourly(rows, cols) -> list[dict[str, str]]:
         if unit.lower() == "mwh":
             factor = Decimal(1000)
             r.note("values are in MWh and were converted to kWh")
-        elif unit.lower() != "kwh":
+        elif unit and unit.lower() != "kwh":      # a blank Unit is kWh: it is not required and not an error
             if unit:
                 r.issue("INVALID_MAPPING", "Unit", unit, f"We couldn't match '{unit}' to kWh or MWh. Please check the unit.")
         any_value = False
@@ -484,7 +484,7 @@ def _half_hourly(rows, cols) -> list[dict[str, str]]:
                 any_value = True
                 if factor != 1 and _NUM_RE.match(num):
                     r.values[f"HH_{slot}"] = format((Decimal(num) * factor).normalize(), "f")
-        for header, value in (("MPAN / MPRN", r.values["MPANCore1"]), ("Date", r.values["Date"]), ("Unit", unit)):
+        for header, value in (("MPAN / MPRN", r.values["MPANCore1"]), ("Date", r.values["Date"])):
             if not value:
                 r.missing(header)
         if not any_value:

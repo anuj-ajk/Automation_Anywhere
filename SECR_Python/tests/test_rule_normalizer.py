@@ -510,3 +510,9 @@ def test_every_metric_in_the_template_list_is_a_standard_type():
     # "Units produced" and "EBITDA" but RefMetricType has no such standard type, so they load as UNKNOWN_METRIC_TYPE
     # for the analyst to resolve. Any other metric missing from the table fails this test.
     assert {m for m in col[1:] if m != "Other" and not ref.metric_type(m)} == {"Units produced", "EBITDA"}
+
+
+def test_half_hourly_blank_unit_is_kwh_and_not_an_error(tmp_path):
+    row = {"MPAN / MPRN": "1610031269013", "Date": "01/10/2024", "00:30": 5}
+    _, rows = _run(tmp_path, "half_hourly_data", row)
+    assert rows[0]["Error_Code"] == "" and rows[0]["HH_0030"] == "5"

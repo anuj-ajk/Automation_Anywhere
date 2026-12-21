@@ -211,6 +211,8 @@ Half-hourly electricity consumption data for a meter or MPAN.
 | Normalization_Confidence | String |
 | Reason_for_Confidence | String |
 
+**Unit:** the half-hour values must be in kWh. A source `Unit` column (or a heading) of `kWh`, or no unit at all, means the values are already kWh: leave them as they are and record no error for a missing unit. If the unit is `MWh`, multiply every half-hour value by 1000 to convert it to kWh, keep the sign and any decimals, and say so in `Reason_for_Confidence` (for example `Values converted from MWh to kWh`). If the unit is anything else, keep the values as given and record `INVALID_MAPPING` for the `Unit` field. Do not add a unit column to the output.
+
 Retain one output row per parsed meter/date record. Extract the source `Utility` field into the `Utility` column; it should be `Electricity` for this table, and if it is missing or any other value, keep the row and record `INVALID_MAPPING`. Do not discard duplicate, incomplete, negative, or partially parsed values. Normalize `Date` to `YYYY-MM-DD`, preserve negative and decimal `TotalKwh`/half-hour numeric values, and add the standard error columns for missing fields or invalid date/numeric formats. `HH_0030` covers 00:00 to 00:30 and `HH_0000` covers 23:30 to 24:00. `TotalKwh` should equal the sum of the 48 half-hour values (to three decimal places); if it does not, keep the row and record `TOTAL_KWH_MISMATCH`.
 
 ### 5. Transport Data
