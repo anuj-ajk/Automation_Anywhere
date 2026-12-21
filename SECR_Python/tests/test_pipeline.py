@@ -11,6 +11,8 @@ import threading
 import time
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from secr import status as st  # noqa: E402
@@ -1803,3 +1805,12 @@ def test_empty_sheets_next_to_data_sheets_do_not_fail_the_file(tmp_path):
     assert ai.created == ["Sheet_Metrics.xlsx"]              # only the sheet with data went to the AI
     _, sheets = _sheet_results(db, 91)
     assert sheets["Metrics"]["status"] == "COMPLETED" and sheets["Notes"]["status"] == "NO_DATA"
+
+def test_config_flags_read_quoted_false_as_false():
+    from secr.config import _flag
+
+    assert _flag("false", True) is False and _flag("No", True) is False and _flag("0", True) is False
+    assert _flag("true", False) is True and _flag(False, True) is False and _flag(True, False) is True
+    assert _flag(None, True) is True and _flag("", False) is False
+    with pytest.raises(ValueError):
+        _flag("maybe", True)

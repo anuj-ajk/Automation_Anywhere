@@ -173,6 +173,21 @@ def _section(raw: dict[str, Any], name: str) -> dict[str, Any]:
     return value
 
 
+def _flag(value: Any, default: bool) -> bool:
+    """A yes/no setting. YAML true/false as usual; a quoted "false" / "no" / "0" / "off" is also false
+    (bool("false") would be True). Blank = the default."""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return default
+    if isinstance(value, str):
+        v = value.strip().lower()
+        if v in ("true", "yes", "y", "1", "on"):
+            return True
+        if v in ("false", "no", "n", "0", "off"):
+            return False
+        raise ValueError(f"not a yes/no setting: {value!r}")
+    return bool(value)
+
+
 def _keywords(value: Any) -> tuple:
     """run.skip_sheet_keywords: missing = the default list; [] = skip no sheet; a text is split on commas."""
     if value is None:
@@ -248,11 +263,11 @@ def load_config(path: str | Path) -> AppConfig:
         max_db_connections=int(r.get("max_db_connections", 20)),
         work_dir=resolve(r.get("work_dir", "work")),
         log_dir=resolve(r.get("log_dir", "logs")),
-        keep_work_files=bool(r.get("keep_work_files", False)),
-        daily_log_file=bool(r.get("daily_log_file", True)),
+        keep_work_files=_flag(r.get("keep_work_files"), False),
+        daily_log_file=_flag(r.get("daily_log_file"), True),
         log_file_hours=int(r.get("log_file_hours", 6)),
         created_by=r.get("created_by") or getpass.getuser(),
-        serialize_staging_loads=bool(r.get("serialize_staging_loads", True)),
+        serialize_staging_loads=_flag(r.get("serialize_staging_loads"), True),
         staging_lock_timeout_seconds=int(r.get("staging_lock_timeout_seconds", 900)),
         insert_chunk_size=int(r.get("insert_chunk_size", 1000)),
         insert_connections=int(r.get("insert_connections", 4)),
@@ -260,10 +275,10 @@ def load_config(path: str | Path) -> AppConfig:
         pending_batches_query=r.get("pending_batches_query", "") or "",
         batch_owner_query=(r["batch_owner_query"] or "") if "batch_owner_query" in r
         else RunConfig.batch_owner_query,
-        skip_completed_files=bool(r.get("skip_completed_files", True)),
+        skip_completed_files=_flag(r.get("skip_completed_files"), True),
         completed_statuses=tuple(str(c).strip().upper() for c in
                                  (r.get("completed_statuses") or ("COMPLETED", "DATA_NOT_AVAILABLE"))),
-        clear_staging_before_load=bool(r.get("clear_staging_before_load", True)),
+        clear_staging_before_load=_flag(r.get("clear_staging_before_load"), True),
         batch_status_on_file_errors=str(r.get("batch_status_on_file_errors") or "PARTIAL_FAILURE").strip().upper(),
         batch_status_in_progress=str(r.get("batch_status_in_progress", "IN_PROGRESS") or "").strip().upper(),
         claimable_statuses=tuple(str(c).strip().upper() for c in
@@ -278,15 +293,15 @@ def load_config(path: str | Path) -> AppConfig:
         max_batch_retries=int(r.get("max_batch_retries", 3) if r.get("max_batch_retries", 3) is not None else -1),
         batch_status_retries_exhausted=str(r.get("batch_status_retries_exhausted") or "FAILED").strip().upper(),
         skip_sheet_keywords=_keywords(r.get("skip_sheet_keywords")),
-        rule_based_normalization=bool(r.get("rule_based_normalization", True)),
+        rule_based_normalization=_flag(r.get("rule_based_normalization"), True),
     )
 
     n = _section(raw, "notify")
     notify = NotifyConfig(
-        enabled=bool(n.get("enabled", False)),
+        enabled=_flag(n.get("enabled"), False),
         smtp_host=n.get("smtp_host", ""),
         smtp_port=int(n.get("smtp_port", 25)),
-        use_tls=bool(n.get("use_tls", False)),
+        use_tls=_flag(n.get("use_tls"), False),
         from_address=n.get("from_address", ""),
         to_addresses=list(n.get("to_addresses", []) or []),
         cc_addresses=list(n.get("cc_addresses", []) or []),
