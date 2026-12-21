@@ -282,7 +282,7 @@ Consumption data for alternative fuels, purchased heat/cooling, and refrigerants
 
 Company level metric data. A metric is a company-level measure (for example, a business or organizational figure reported for the whole company, or for one subsidiary when the source names it), not a consumption-related field. Do not place energy, fuel, water, or other consumption data in this file; route it to the appropriate consumption category (Invoice, HHData, Transport, Other_Fuels, etc.).
 
-`Company_Level_Metric_Type` must be one of the metric categories defined in the `Metric Columns` table. Do not invent, infer, or accept any metric type outside that defined list. Rows that do not match a defined category are not written to the Metrics file and are flagged in the error columns.
+Map `Company_Level_Metric_Type` to one of the metric categories defined in the `Metric Columns` table when the source clearly means one of them (for example `Full-time employees` or `Headcount (FTE)` = `Employees (FTE)`, `Sales` = `Turnover`), and write it exactly as listed. If the source metric is a company-level measure that matches none of them (for example `Number of stores`), keep the row and write the source metric name as given, trimmed; do not record an error for it: the database flags it as `UNKNOWN_METRIC_TYPE` and the analyst picks or adds the metric in Review Data. Do not invent a metric name that the source does not give, and do not rename a metric to a category it does not mean.
 
 **Reference:** 
 -   See `Metric Columns` table for the defined metric categories and their requirement by using `{{ smart_table_manager.query_smart_table }}` for detailed field specifications.
