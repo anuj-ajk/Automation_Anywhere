@@ -1,0 +1,654 @@
+{
+  "_help": "text: highlighted groups per paragraph path (python generate_report.py --list-fields prints the paths). A group value is a template using {JSON_KEY}; null keeps the text and only removes the highlight. paragraph_text: replace a whole paragraph. tables: rebuilt from JSON rows, cloning prototype rows so extra rows are added automatically. Slide numbers refer to the original template.",
+  "output_name": "SECR_Report_{COMPANY}_{YEAR}",
+  "data_files": [
+    "cover.json",
+    "Introduction.json",
+    "Key Findings.json",
+    "carbon_and_energy.json",
+    "Total Energy Consumption.json",
+    "Total_Location_Based_Emissions.json",
+    "Voluntary Dual-Reporting.json",
+    "Subsidiary Energy Consumption.json",
+    "Subsidiary Emissions.json",
+    "Year-on-Year Analysis.json",
+    "Energy Efficiency Narrative.json",
+    "Compliance Responsibility.json",
+    "Reporting Methodology.json",
+    "Quality Review.json"
+  ],
+  "remove_slides": [
+    1
+  ],
+  "optional_slides": {
+    "INCLUDE_DUAL_REPORTING": [
+      11
+    ],
+    "INCLUDE_SUBSIDIARY": [
+      12,
+      13
+    ]
+  },
+  "token_sweep": {
+    "[COMPANY LONG]": "COMPANY_LONG",
+    "[COMPANY]": "COMPANY",
+    "[PARENT COMPANY]": "PARENT_COMPANY",
+    "[PREVIOUS YEAR]": "PREVIOUS_YEAR",
+    "[YEAR]": "YEAR",
+    "[NEXT YEAR]": "NEXT_YEAR",
+    "[X]": "DOCUMENT_VERSION"
+  },
+  "text": {
+    "3": {
+      "id2.r0.c1.p0": {
+        "0": null
+      },
+      "id2.r1.c1.p0": {
+        "0": null
+      },
+      "id2.r2.c1.p0": {
+        "0": null
+      },
+      "id2.r3.c1.p0": {
+        "0": null
+      }
+    },
+    "5": {
+      "id15.p1": {
+        "0": "{COMPANY_LONG}'s ({COMPANY}) "
+      },
+      "id15.p2": {
+        "0": "{MANDATORY_PAGES}"
+      },
+      "id15.p4": {
+        "0": "{COMPANY}",
+        "1": " {COMPANY}"
+      },
+      "id15.p5": {
+        "0": "{COMPANY} is a UK‑incorporated entity and the parent company of {PARENT_COMPANY}."
+      },
+      "id15.p6": {
+        "0": "{BOUNDARY} "
+      },
+      "id15.p7": {
+        "0": "{COVERAGE_STATEMENT}"
+      }
+    },
+    "6": {
+      "id15.p0": {
+        "0": "{REPORTING_PERIOD} "
+      },
+      "id15.p2": {
+        "0": "Natural Gas & Refrigerants emissions have {NATURAL_GAS_REFRIGERANTS_DIRECTION} by {NATURAL_GAS_REFRIGERANTS_CHANGE} in {YEAR} compared to {PREVIOUS_YEAR}."
+      },
+      "id15.p3": {
+        "0": "Electricity emissions have {ELECTRICITY_DIRECTION} by {ELECTRICITY_CHANGE} in {YEAR} compared to {PREVIOUS_YEAR}."
+      },
+      "id15.p4": {
+        "0": "Transport emissions have {TRANSPORT_DIRECTION} by {TRANSPORT_CHANGE} in {YEAR} compared to {PREVIOUS_YEAR}."
+      },
+      "id15.p5": {
+        "0": "The intensity metric has {INTENSITY_DIRECTION} by {INTENSITY_CHANGE} in {YEAR} compared to {PREVIOUS_YEAR}. "
+      },
+      "id15.p7": {
+        "0": null
+      },
+      "id15.p8": {
+        "0": null
+      },
+      "id15.p13": {
+        "0": "{COMPANY}'s ",
+        "1": " {TOTAL_SCOPE_1_3} ",
+        "2": "{FUEL_CONSUMPTION}",
+        "3": "of {FUEL_EMISSIONS_REDUCTION}",
+        "4": "{PREVIOUS_YEAR}."
+      },
+      "id15.p14": {
+        "0": "{DELETE_AS_APPLICABLE}",
+        "1": "{SCOPE_2_EMISSIONS} ",
+        "2": "{ELECTRICITY_CONSUMPTION}",
+        "3": "{ELECTRICITY_REDUCTION}",
+        "4": "{PREVIOUS_YEAR}."
+      },
+      "id15.p15": {
+        "0": "{COMPANY_OPERATION}'s ",
+        "1": "{EMISSIONS_INTENSITY} ",
+        "2": "{INTENSITY_METRIC} ",
+        "3": "{OPERATIONAL_CARBON_INTENSITY_REDUCTION}",
+        "4": "{PREVIOUS_YEAR}."
+      }
+    },
+    "7": {
+      "id3.p0": {
+        "0": "{REPORTING_SCOPE}"
+      },
+      "id15.p0": {
+        "0": "{REPORTING_SCOPE}"
+      },
+      "id13.p0": {
+        "0": "{FOOTNOTE_TEXT}"
+      }
+    },
+    "9": {
+      "id5.p0": {
+        "0": "{FY_END_MONTH} {YEAR} and {FY_END_MONTH_PREVIOUS} {PREVIOUS_YEAR}"
+      },
+      "id5.p1": {
+        "0": "{COMPANY} has chosen to disclose its consumption and emissions data for the group's global operations, in addition to mandatory UK consumption and emissions data."
+      },
+      "id2.p0": {
+        "0": "*{PREVIOUS_YEAR} Scope 1 Natural Gas and Scope 2 Grid-Supplied Electricity consumption have been restated due to improved data quality. Please see the Appendix for further details."
+      },
+      "id6.p0": {
+        "0": "{COMPANY}"
+      }
+    },
+    "10": {
+      "id3.p0": {
+        "0": "*{PREVIOUS_YEAR} Scope 1 Natural Gas and Scope 2 Grid-Supplied Electricity emissions have been restated due to improved data quality. Please see the Appendix for further details."
+      },
+      "id5.p0": {
+        "0": "{COMPANY}"
+      },
+      "id6.p0": {
+        "0": " {COMPANY}",
+        "1": "{REPORTING_SCOPE}"
+      }
+    },
+    "11": {
+      "id7.p0": {
+        "0": "{COMPANY}"
+      },
+      "id6.p0": {
+        "0": "{COMPANY}",
+        "1": "{REPORTING_SCOPE} "
+      },
+      "id8.p2": {
+        "0": "***{PREVIOUS_YEAR} Scope 1 Natural Gas and Scope 2 grid-supplied electricity consumption and emissions have been restated due to improved data quality. Please see the Appendix for further details"
+      }
+    },
+    "12": {
+      "id5.p0": {
+        "0": "{COMPANY}",
+        "1": "{SUBSIDIARY}",
+        "2": "{FY_END_MONTH} {YEAR} and {FY_END_MONTH_PREVIOUS} {PREVIOUS_YEAR} a"
+      },
+      "id6.p0": {
+        "0": "*{PREVIOUS_YEAR} Scope 1 Natural Gas and Scope 2 grid-supplied electricity consumption have been restated due to improved data quality. Please see the Appendix for further details"
+      },
+      "id2.p0": {
+        "0": "{REPORTING_SCOPE} "
+      }
+    },
+    "13": {
+      "id5.p0": {
+        "0": "{COMPANY}",
+        "1": "{SUBSIDIARY}",
+        "2": "{FY_END_MONTH} {YEAR} and {FY_END_MONTH_PREVIOUS} {PREVIOUS_YEAR} a"
+      },
+      "id6.p0": {
+        "0": "*{PREVIOUS_YEAR} Scope 1 Natural Gas and Scope 2 grid-supplied electricity consumption have been restated due to improved data quality. Please see the Appendix for further details"
+      },
+      "id2.p0": {
+        "0": "{REPORTING_SCOPE} "
+      }
+    },
+    "14": {
+      "id10.p0": {
+        "0": "Natural Gas & Refrigerants emissions have {NATURAL_GAS_REFRIGERANTS_DIRECTION} by {NATURAL_GAS_REFRIGERANTS_CHANGE} in {YEAR} compared to {PREVIOUS_YEAR}. {NATURAL_GAS_REFRIGERANTS_REASON} "
+      },
+      "id10.p1": {
+        "0": "Electricity emissions have {ELECTRICITY_DIRECTION} by {ELECTRICITY_CHANGE} in {YEAR} compared to {PREVIOUS_YEAR}. {ELECTRICITY_REASON}"
+      },
+      "id10.p2": {
+        "0": "Transport emissions have {TRANSPORT_DIRECTION} by {TRANSPORT_CHANGE} in {YEAR} compared to {PREVIOUS_YEAR}. {TRANSPORT_REASON}"
+      },
+      "id10.p3": {
+        "0": "The intensity metric has {INTENSITY_DIRECTION} by {INTENSITY_CHANGE} in {YEAR} compared to {PREVIOUS_YEAR}, {INTENSITY_REASON}"
+      }
+    },
+    "16": {
+      "id4.p0": {
+        "0": "{COMPANY}"
+      },
+      "id4.p1": {
+        "0": "{YEAR}"
+      },
+      "id4.p10": {
+        "0": "Measures To Be Addressed In {NEXT_YEAR}"
+      },
+      "id4.p2": {
+        "0": null
+      },
+      "id4.p3": {
+        "0": null
+      },
+      "id4.p4": {
+        "0": null
+      },
+      "id4.p5": {
+        "0": null
+      },
+      "id4.p11": {
+        "0": null
+      },
+      "id4.p12": {
+        "0": null
+      },
+      "id4.p13": {
+        "0": null
+      },
+      "id4.p14": {
+        "0": null
+      },
+      "id4.p15": {
+        "0": null
+      },
+      "id4.p16": {
+        "0": null
+      }
+    },
+    "18": {
+      "id7.p0": {
+        "0": "{COMPANY} ",
+        "1": "{COMPANY} "
+      },
+      "id7.p1": {
+        "0": "{COMPANY}'",
+        "1": " {COMPANY}'s "
+      }
+    },
+    "19": {
+      "id7.p1": {
+        "0": "{DEFRA_YEAR} Version {DEFRA_VERSION}",
+        "1": " {REPORTING_START} – {REPORTING_END}."
+      },
+      "id7.p3": {
+        "0": "Previous databases may have been used for quarterly interim reports if the quarterly reports were produced prior to this release. "
+      },
+      "id7.p4": {
+        "0": "All consumption data for {COMPANY} was complete for the reporting period. Therefore, no estimations were required. "
+      },
+      "id7.p5": {
+        "0": "Estimations were undertaken to cover missing billing periods for properties directly invoiced to {COMPANY}. These were calculated on a kWh/day pro-rata basis at the meter level. "
+      },
+      "id7.p6": {
+        "0": "For properties where {COMPANY} is indirectly responsible for utilities (i.e. via a landlord or service charge) or no data is available for the meter, the median consumption for properties, with similar operations was calculated at meter level and applied to the properties with no available data. "
+      },
+      "id7.p7": {
+        "0": "For properties where {COMPANY} is indirectly responsible for utilities (i.e. via a landlord or service charge) or no data is available for the meter, an average kWh/m2 consumption was calculated at meter level and was applied to the properties with similar operations with no available data. "
+      },
+      "id7.p8": {
+        "0": "These full-year estimations were applied to {ESTIMATED_ELECTRICITY_SUPPLIES} electricity supplies and {ESTIMATED_GAS_SUPPLIES} gas supplies. All estimations equated to {ESTIMATED_PERCENTAGE} of reported consumption. {COMPLETENESS_STATEMENT}"
+      },
+      "id7.p9": {
+        "0": "{COMPANY} generates solar photovoltaic (PV) energy from arrays installed in {SOLAR_INSTALL_FY}, with all output consumed on-site to support operations and reduce reliance on external electricity. Generation data is reported on pages {SOLAR_PAGES}. In {SOLAR_FY}, the system produced {SOLAR_GENERATION_KWH} kWh of renewable electricity, all of which was used on-site. "
+      },
+      "id7.p10": {
+        "0": "For the market-based emissions reporting methodology, as 100% of {COMPANY}'s electricity is supplied through renewable energy contracts, an emissions factor of 0 tCO₂/kWh was applied to all electricity consumption. Natural gas market-based emissions have been calculated to account for carbon dioxide savings from the purchase of Green Gas Certificates "
+      },
+      "id7.p11": {
+        "0": "{PREVIOUS_YEAR} Scope 1 Natural Gas and Scope 2 Electricity consumption and emissions have been restated to incorporate additional data, improving data completeness and the accuracy of emissions calculations. "
+      },
+      "id7.p12": {
+        "0": "{COMPANY} for the relevant report period: "
+      },
+      "id7.p13": {
+        "0": "{METRIC_NAME} {YEAR}: {METRIC_YEAR_VALUE} ({PREVIOUS_YEAR}: {METRIC_PREVIOUS_VALUE})"
+      }
+    },
+    "21": {
+      "id5.p1": {
+        "0": "{COMPANY}"
+      },
+      "id5.p3": {
+        "0": "Inspired ESG_SECR Report_{COMPANY}_{YEAR}_V{DOCUMENT_VERSION}"
+      },
+      "id5.p5": {
+        "0": "{REPORT_DATE}"
+      },
+      "id5.p7": {
+        "0": "{DOCUMENT_VERSION}"
+      },
+      "id5.p9": {
+        "0": "{AUTHOR}"
+      },
+      "id5.p11": {
+        "0": "{REVIEWER}"
+      }
+    }
+  },
+  "paragraph_text": {
+    "7": {
+      "id7.r0.c1.p0": "{NATURAL_GAS_HEADER}",
+      "id7.r0.c2.p0": "{ELECTRICITY_HEADER}",
+      "id14.r0.c1.p0": "{NATURAL_GAS_HEADER}",
+      "id14.r0.c2.p0": "{ELECTRICITY_HEADER}"
+    },
+    "9": {
+      "id8.r0.c1.p0": "{YEAR} Consumption (kWh)",
+      "id8.r0.c4.p0": "{PREVIOUS_YEAR} Consumption (kWh)*"
+    },
+    "10": {
+      "id2.r0.c1.p0": "{YEAR}",
+      "id2.r0.c2.p0": "{PREVIOUS_YEAR}",
+      "id9.r0.c1.p0": "{YEAR} Emissions (tCO2e)",
+      "id9.r0.c4.p0": "{PREVIOUS_YEAR} Emissions (tCO2e)*"
+    },
+    "11": {
+      "id2.r0.c1.p0": "{YEAR}",
+      "id2.r0.c2.p0": "{PREVIOUS_YEAR}",
+      "id10.r0.c1.p0": "{YEAR} Emissions",
+      "id10.r0.c3.p0": "{PREVIOUS_YEAR} Emissions***"
+    },
+    "12": {
+      "id2.p0": "Table 8: {SUBSIDIARY} Total {REPORTING_SCOPE} Energy Consumption (kWh)."
+    },
+    "13": {
+      "id2.p0": "Table 9: {SUBSIDIARY} Total {REPORTING_SCOPE} Energy Consumption (tCO2e)."
+    }
+  },
+  "tables": [
+    {
+      "slide": 7,
+      "shape_id": 7,
+      "header_rows": 1,
+      "builder": "rows",
+      "data": "TABLE2_ROWS",
+      "kind_field": "type",
+      "kinds": {
+        "year": 1,
+        "unit": 2,
+        "yoy": 3
+      },
+      "columns": [
+        "label",
+        "naturalGas",
+        "electricity",
+        "transport",
+        "total"
+      ]
+    },
+    {
+      "slide": 7,
+      "shape_id": 14,
+      "header_rows": 1,
+      "builder": "rows",
+      "data": "TABLE1_ROWS",
+      "kind_field": "type",
+      "kinds": {
+        "section": 1,
+        "kwh": 2,
+        "tco2e": 3,
+        "yoy": 7
+      },
+      "columns": [
+        "label",
+        "naturalGas",
+        "electricity",
+        "transport",
+        "total"
+      ]
+    },
+    {
+      "slide": 9,
+      "shape_id": 8,
+      "header_rows": 2,
+      "builder": "scope",
+      "data": "CONSUMPTION_TABLE",
+      "kinds": {
+        "scope": 2,
+        "utility": 3,
+        "total": 12
+      },
+      "columns": [
+        "LABEL",
+        "UK_YEAR",
+        "GLOBAL_YEAR",
+        "TOTAL_YEAR",
+        "UK_PREVIOUS",
+        "GLOBAL_PREVIOUS",
+        "TOTAL_PREVIOUS"
+      ]
+    },
+    {
+      "slide": 10,
+      "shape_id": 2,
+      "header_rows": 1,
+      "builder": "rows",
+      "data": "INTENSITY_TABLE",
+      "kind_field": "TYPE",
+      "kinds": {
+        "total": 1,
+        "intensity": 2,
+        "change": 3
+      },
+      "columns": [
+        "LABEL",
+        "YEAR_VALUE",
+        "PREVIOUS_VALUE"
+      ]
+    },
+    {
+      "slide": 10,
+      "shape_id": 9,
+      "header_rows": 2,
+      "builder": "scope",
+      "data": "EMISSIONS_TABLE",
+      "kinds": {
+        "scope": 2,
+        "utility": 3,
+        "total": 12
+      },
+      "columns": [
+        "LABEL",
+        "UK_YEAR",
+        "GLOBAL_YEAR",
+        "TOTAL_YEAR",
+        "UK_PREVIOUS",
+        "GLOBAL_PREVIOUS",
+        "TOTAL_PREVIOUS"
+      ]
+    },
+    {
+      "slide": 11,
+      "shape_id": 2,
+      "header_rows": 1,
+      "builder": "rows",
+      "data": "MARKET_INTENSITY_TABLE",
+      "kind_field": "TYPE",
+      "kinds": {
+        "total": 1,
+        "intensity": 2,
+        "change": 3
+      },
+      "columns": [
+        "LABEL",
+        "YEAR_VALUE",
+        "PREVIOUS_VALUE"
+      ]
+    },
+    {
+      "slide": 11,
+      "shape_id": 10,
+      "header_rows": 2,
+      "builder": "scope",
+      "data": "DUAL_TABLE",
+      "kinds": {
+        "scope": 2,
+        "utility": 3,
+        "total": 12
+      },
+      "columns": [
+        "LABEL",
+        "LOCATION_YEAR",
+        "MARKET_YEAR",
+        "LOCATION_PREVIOUS",
+        "MARKET_PREVIOUS"
+      ]
+    },
+    {
+      "slide": 12,
+      "shape_id": 7,
+      "header_rows": 2,
+      "builder": "scope",
+      "data": "SUB_CONSUMPTION_TABLE",
+      "kinds": {
+        "scope": 2,
+        "utility": 3,
+        "total": 12
+      },
+      "columns": [
+        "LABEL",
+        "UK_YEAR",
+        "GLOBAL_YEAR",
+        "TOTAL_YEAR",
+        "UK_PREVIOUS",
+        "GLOBAL_PREVIOUS",
+        "TOTAL_PREVIOUS"
+      ]
+    },
+    {
+      "slide": 13,
+      "shape_id": 7,
+      "header_rows": 2,
+      "builder": "scope",
+      "data": "SUB_EMISSIONS_TABLE",
+      "kinds": {
+        "scope": 2,
+        "utility": 3,
+        "total": 12
+      },
+      "columns": [
+        "LABEL",
+        "UK_YEAR",
+        "GLOBAL_YEAR",
+        "TOTAL_YEAR",
+        "UK_PREVIOUS",
+        "GLOBAL_PREVIOUS",
+        "TOTAL_PREVIOUS"
+      ]
+    },
+    {
+      "slide": 21,
+      "shape_id": 7,
+      "header_rows": 2,
+      "builder": "rows",
+      "data": "DOCUMENT_CONTROL",
+      "default_kind": 3,
+      "blank_kind": 3,
+      "min_rows": 5,
+      "kinds": {},
+      "columns": [
+        "ISSUE",
+        "DATE",
+        "AUTHOR",
+        "DESCRIPTION"
+      ]
+    }
+  ],
+  "charts": [
+    {
+      "slide": 14,
+      "shape_id": 5,
+      "data": "YOY_CHART"
+    }
+  ],
+  "conditional": [
+    {
+      "slide": 19,
+      "path": "id7.p3",
+      "key": "INCLUDE_PREVIOUS_DATABASES_NOTE"
+    },
+    {
+      "slide": 19,
+      "path": "id7.p4",
+      "key": "NO_ESTIMATIONS"
+    },
+    {
+      "slide": 19,
+      "path": "id7.p5",
+      "key": "ESTIMATIONS_UNDERTAKEN"
+    },
+    {
+      "slide": 19,
+      "path": "id7.p6",
+      "key": "INDIRECT_ESTIMATION_METHOD",
+      "equals": "median"
+    },
+    {
+      "slide": 19,
+      "path": "id7.p7",
+      "key": "INDIRECT_ESTIMATION_METHOD",
+      "equals": "average"
+    },
+    {
+      "slide": 19,
+      "path": "id7.p8",
+      "key": "ESTIMATIONS_UNDERTAKEN"
+    },
+    {
+      "slide": 19,
+      "path": "id7.p9",
+      "key": "HAS_SOLAR"
+    },
+    {
+      "slide": 19,
+      "path": "id7.p10",
+      "key": "INCLUDE_MARKET_BASED"
+    },
+    {
+      "slide": 19,
+      "path": "id7.p11",
+      "key": "INCLUDE_RESTATEMENT"
+    }
+  ],
+  "repeat": [
+    {
+      "slide": 6,
+      "paths": [
+        "id15.p7",
+        "id15.p8"
+      ],
+      "data": "ENERGY_SAVING_HIGHLIGHTS",
+      "templates": [
+        "{TITLE}"
+      ]
+    },
+    {
+      "slide": 16,
+      "paths": [
+        "id4.p2",
+        "id4.p3",
+        "id4.p4",
+        "id4.p5"
+      ],
+      "data": "MEASURES_UNDERTAKEN",
+      "templates": [
+        "{TITLE} ",
+        "{DESCRIPTION}"
+      ]
+    },
+    {
+      "slide": 16,
+      "paths": [
+        "id4.p11",
+        "id4.p12",
+        "id4.p13",
+        "id4.p14",
+        "id4.p15",
+        "id4.p16"
+      ],
+      "data": "MEASURES_PLANNED",
+      "templates": [
+        "{TITLE}",
+        "{DESCRIPTION}"
+      ]
+    }
+  ],
+  "logo": {
+    "slide": 2,
+    "shape_id": 4,
+    "data": "CLIENT_LOGO_PATH"
+  }
+}
