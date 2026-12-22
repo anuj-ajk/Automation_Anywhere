@@ -653,9 +653,9 @@ def generate_report(input_dict: dict) -> str:
 
 if __name__ == "__main__":
     print(generate_report({
-        "template": r"X:\Automation Anywhere\Automation Processes\Environmental Social and Governance\Streamlined Energy & Carbon Reporting\Template\Inspired ESG_SECR_Report_TEMPLATE.pptx",
-        "data_dir": r"X:\Automation Anywhere\Automation Processes\Environmental Social and Governance\Streamlined Energy & Carbon Reporting\Input\Report\Data",
-        "mapping": r"X:\Automation Anywhere\Automation Processes\Environmental Social and Governance\Streamlined Energy & Carbon Reporting\Config\secr_report_mapping.json",
-        "out_dir": r"X:\Automation Anywhere\Automation Processes\Environmental Social and Governance\Streamlined Energy & Carbon Reporting\Input\Report",
+        "template": r"D:\Automation_Anywhere\Report\Template\Inspired ESG_SECR_Report_TEMPLATE.pptx",
+        "data_dir": r"D:\Automation_Anywhere\Report\Data",
+        "mapping": r"D:\Automation_Anywhere\Report\secr_report_mapping.json",
+        "out_dir": r"D:\Automation_Anywhere\Report\Output",
         "allow_unresolved": True,
     }))
