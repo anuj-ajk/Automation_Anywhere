@@ -18,14 +18,14 @@ SELECT LTRIM(RTRIM(REPLACE(REPLACE(REPLACE(REPLACE(c.Name, CHAR(9), ' '), CHAR(1
 ,CONVERT(VARCHAR(10), i.ToDate, 120) AS [Date]
 ,CONVERT(VARCHAR(10), i.TaxPoint, 120) AS [Invoice Tax Date]
 ,LTRIM(RTRIM(REPLACE(REPLACE(REPLACE(REPLACE(i.InvType, CHAR(9), ' '), CHAR(10), ' '), CHAR(13), ' '), ',', ''))) AS [InvType]
-FROM MasterEM_Dev.[local].Lookup l
-INNER JOIN MasterEM_Dev.[local].Contacts c
+FROM MasterEM.dbo.Lookup l
+INNER JOIN MasterEM.dbo.Contacts c
 ON c.Group_1 = l.Lookup_Id
 AND c.DBName = l.DBName
-INNER JOIN MasterEM_Dev.[local].Points p
+INNER JOIN MasterEM.dbo.Points p
 ON p.Contacts_Id = c.Id
 AND p.DBName = c.DBName
-INNER JOIN MasterEM_Dev.[local].Invoice i
+INNER JOIN MasterEM.dbo.Invoice i
 ON i.MeterID = p.Id
 AND i.DBName = p.DBName
 WHERE l.Lookup_Name = '@ClientName'

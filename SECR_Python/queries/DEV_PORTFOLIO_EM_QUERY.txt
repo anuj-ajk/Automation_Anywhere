@@ -17,11 +17,11 @@ WITH secrmeters AS (
         LTRIM(RTRIM(REPLACE(REPLACE(REPLACE(REPLACE(p.m1_code3,  CHAR(9), ' '), CHAR(10), ' '), CHAR(13), ' '), ',', ''))) AS [M1_Code3],
         p.user_date_4      AS [HeldFrom],
         p.closed_date      AS [HeldTo]
-    FROM MasterEM_Dev.[local].lookup l
-    JOIN MasterEM_Dev.[local].vContacts s
+    FROM MasterEM.[dbo].lookup l
+    JOIN MasterEM.[dbo].vContacts s
         ON s.group_1 = l.lookup_id
        AND s.DBName  = l.DBName
-    JOIN MasterEM_Dev.[local].points p
+    JOIN MasterEM.[dbo].points p
         ON p.contacts_id = s.id
        AND p.DBName     = s.DBName
     WHERE
@@ -37,8 +37,8 @@ secrcontracts AS (
         c.StartDate        AS [ContractStartDate],
         c.EndDate          AS [ContractEndDate],
         c.[Status]         AS [ContractStatus]
-    FROM MasterEM_Dev.[local].points p
-    INNER JOIN MasterEM_Dev.[dbo].[combinedContractView] c
+    FROM MasterEM.[dbo].points p
+    INNER JOIN [Jupiter].[dbo].[combinedContractView] c
         ON p.id     = c.MeterID
        AND p.DBName = c.DBName
     WHERE
