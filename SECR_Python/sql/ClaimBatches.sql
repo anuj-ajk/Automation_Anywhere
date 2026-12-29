@@ -21,6 +21,9 @@
 -- Every system that takes batches should claim them through these procedures (or the same UPDATE),
 -- otherwise it can still take a batch another system already owns.
 --
+-- A batch of a report that is with QA or approved is not claimed: its data is locked. The rule is in esgdb,
+-- procedure QA_CheckDataUnlocked (migration 2026-12-28_review_qa_data_lock.sql), which must exist first.
+--
 -- Prerequisite: the in-progress code exists in RefBatchStatus, e.g.
 --     INSERT INTO RefBatchStatus (Code, ...) VALUES ('IN_PROGRESS', ...);
 -- =====================================================================================================
@@ -40,6 +43,7 @@ CREATE PROCEDURE ClaimBatch(
 BEGIN
     DECLARE v_InProgressId INT DEFAULT NULL;
     DECLARE v_CurrentId    INT DEFAULT NULL;
+    DECLARE v_ReportId     BIGINT DEFAULT NULL;
 
     SET p_Claimed = 0, p_PreviousCode = NULL;
 
@@ -48,20 +52,34 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'ClaimBatch: in-progress status code not found in RefBatchStatus';
     END IF;
 
-    SELECT FB.BatchStatusId, B.Code INTO v_CurrentId, p_PreviousCode
+    SELECT FB.BatchStatusId, B.Code, FB.ReportId INTO v_CurrentId, p_PreviousCode, v_ReportId
     FROM FileUploadBatch FB
     LEFT JOIN RefBatchStatus B ON B.BatchStatusId = FB.BatchStatusId
     WHERE FB.BatchId = p_BatchId;
 
     IF p_PreviousCode IS NOT NULL AND FIND_IN_SET(p_PreviousCode, p_ClaimableCodes) > 0 THEN
-        -- compare-and-set: only succeeds if nobody changed the status since we read it
-        UPDATE FileUploadBatch
-        SET ClaimPreviousStatusId = v_CurrentId,
-            BatchStatusId = v_InProgressId,
-            ClaimedAt = NOW(),
-            ClaimedBy = p_ClaimedBy
-        WHERE BatchId = p_BatchId AND BatchStatusId = v_CurrentId;
-        SET p_Claimed = IF(ROW_COUNT() = 1, 1, 0);
+        claim_one: BEGIN
+            -- The report is with QA or approved (QA_CheckDataUnlocked): not claimed, the batch stays as it is
+            DECLARE EXIT HANDLER FOR SQLSTATE '45000' ROLLBACK;
+            DECLARE EXIT HANDLER FOR SQLEXCEPTION
+            BEGIN
+                ROLLBACK;
+                RESIGNAL;
+            END;
+
+            START TRANSACTION;
+            CALL QA_CheckDataUnlocked(NULL, v_ReportId);
+
+            -- compare-and-set: only succeeds if nobody changed the status since we read it
+            UPDATE FileUploadBatch
+            SET ClaimPreviousStatusId = v_CurrentId,
+                BatchStatusId = v_InProgressId,
+                ClaimedAt = NOW(),
+                ClaimedBy = p_ClaimedBy
+            WHERE BatchId = p_BatchId AND BatchStatusId = v_CurrentId;
+            SET p_Claimed = IF(ROW_COUNT() = 1, 1, 0);
+            COMMIT;
+        END claim_one;
     END IF;
 END$$
 DELIMITER ;
@@ -89,6 +107,8 @@ BEGIN
     DECLARE v_Claimed      INT DEFAULT 0;
     DECLARE v_Attempts     INT DEFAULT 0;
     DECLARE v_LastId       INT DEFAULT 0;
+    DECLARE v_ReportId     BIGINT;
+    DECLARE v_Updated      INT;
 
     SELECT BatchStatusId INTO v_InProgressId FROM RefBatchStatus WHERE Code = p_InProgressCode LIMIT 1;
     IF v_InProgressId IS NULL THEN
@@ -99,10 +119,10 @@ BEGIN
     CREATE TEMPORARY TABLE tmp_ClaimedBatches (BatchId INT PRIMARY KEY, PreviousCode VARCHAR(50));
 
     claim_loop: WHILE v_Claimed < p_Limit AND v_Attempts < p_Limit * 20 DO
-        SET v_Attempts = v_Attempts + 1, v_BatchId = NULL;
+        SET v_Attempts = v_Attempts + 1, v_BatchId = NULL, v_Updated = 0;
 
         -- next candidate after the last one we looked at (keeps the loop moving forward)
-        SELECT FB.BatchId, FB.BatchStatusId, B.Code INTO v_BatchId, v_StatusId, v_Code
+        SELECT FB.BatchId, FB.BatchStatusId, B.Code, FB.ReportId INTO v_BatchId, v_StatusId, v_Code, v_ReportId
         FROM FileUploadBatch FB
         JOIN RefBatchStatus B  ON B.BatchStatusId = FB.BatchStatusId
         JOIN Report R          ON R.Id = FB.ReportId
@@ -118,15 +138,35 @@ BEGIN
         END IF;
         SET v_LastId = v_BatchId;
 
-        -- compare-and-set: 0 rows means another system took it first -> just try the next one
-        UPDATE FileUploadBatch
-        SET ClaimPreviousStatusId = v_StatusId,
-            BatchStatusId = v_InProgressId,
-            ClaimedAt = NOW(),
-            ClaimedBy = p_ClaimedBy
-        WHERE BatchId = v_BatchId AND BatchStatusId = v_StatusId;
+        claim_one: BEGIN
+            -- The report is with QA or approved (QA_CheckDataUnlocked): the batch stays as it is and is picked
+            -- up once QA has returned the report. Not counted, so these never keep later batches waiting.
+            DECLARE EXIT HANDLER FOR SQLSTATE '45000'
+            BEGIN
+                ROLLBACK;
+                SET v_Attempts = v_Attempts - 1;
+            END;
+            DECLARE EXIT HANDLER FOR SQLEXCEPTION
+            BEGIN
+                ROLLBACK;
+                RESIGNAL;
+            END;
 
-        IF ROW_COUNT() = 1 THEN
+            START TRANSACTION;
+            CALL QA_CheckDataUnlocked(NULL, v_ReportId);
+
+            -- compare-and-set: 0 rows means another system took it first -> just try the next one
+            UPDATE FileUploadBatch
+            SET ClaimPreviousStatusId = v_StatusId,
+                BatchStatusId = v_InProgressId,
+                ClaimedAt = NOW(),
+                ClaimedBy = p_ClaimedBy
+            WHERE BatchId = v_BatchId AND BatchStatusId = v_StatusId;
+            SET v_Updated = ROW_COUNT();
+            COMMIT;
+        END claim_one;
+
+        IF v_Updated = 1 THEN
             INSERT INTO tmp_ClaimedBatches (BatchId, PreviousCode) VALUES (v_BatchId, v_Code);
             SET v_Claimed = v_Claimed + 1;
         END IF;

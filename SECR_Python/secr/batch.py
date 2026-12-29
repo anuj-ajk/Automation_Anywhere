@@ -14,7 +14,7 @@ from datetime import datetime
 
 from . import status as st
 from .daisy import DaisyFlow
-from .db import EsgDb, is_lock_wait_timeout
+from .db import EsgDb, is_lock_wait_timeout, is_missing_procedure
 from .logging_setup import get_logger, log_context, timed_step
 from .models import BatchContext, BatchResult, FileOutcome
 from .normalize import NormalizeFlow
@@ -197,6 +197,18 @@ class BatchProcessor:
                  current or "<none>", ", ".join(self.claimable_statuses) or "none", self.status_in_progress)
         return None
 
+    def _report_lock(self, batch_id: str, log) -> str:
+        """Why the batch must not run now because QA has its report (or approved it), '' when it can run."""
+        try:
+            with self.db.session() as s:
+                return s.report_lock(batch_id)
+        except Exception as exc:
+            if is_missing_procedure(exc):  # esgdb without the data lock: work as before
+                log.warning("QA_CheckDataUnlocked is not in the database: the QA lock is not checked")
+            else:  # like the other checks here, a failed read does not stop the batch
+                log.error("Could not check whether the report is with QA: %s", exc)
+            return ""
+
     def _start_attempt(self, batch_id: str, log):
         """Count this run in FileUploadBatch.AttemptCount. Returns the attempt number (1 = first run), None when
         attempts are not counted, or RETRIES_EXHAUSTED when the batch already had every run it is allowed."""
@@ -319,6 +331,13 @@ class BatchProcessor:
         return result
 
     def _process_locked(self, batch_id: str, work_dir, log) -> BatchResult:
+        # A report that is with QA or approved is locked: nothing is read, sent to the AI or loaded, and the
+        # batch keeps its status, so pending mode picks it up once QA has returned the report.
+        locked = self._report_lock(batch_id, log)
+        if locked:
+            log.warning("Batch skipped: %s", locked)
+            self._undo_pending_claim(batch_id, log)
+            return BatchResult(batch_id, "SKIPPED", error=locked)
         # First thing once the batch is ours: mark it in progress.
         previous_status = self._mark_batch_in_progress(batch_id, log)
         if previous_status is CLAIMED_ELSEWHERE:

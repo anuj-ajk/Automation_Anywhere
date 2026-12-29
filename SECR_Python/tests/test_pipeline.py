@@ -50,6 +50,9 @@ class FakeSession:
     def move_batch_files(self, *a):
         return 0
 
+    def report_lock(self, batch_id):
+        return ""
+
     def batch_status_exists(self, code):
         return code in self.db.batch_codes
 
@@ -1587,6 +1590,66 @@ def test_batch_with_locked_row_is_skipped_completely(tmp_path):
     assert calls == []                                        # no second wait on the same lock
     assert db.history == {} and db.inserted == {}             # no file touched, nothing loaded
     assert exit_code([result]) == 2                           # AA sees PARTIAL, not SUCCESS
+
+
+def test_batch_of_a_report_with_qa_is_skipped_completely(tmp_path):
+    db, processor = _claiming_processor(tmp_path, "PARTIAL_FAILURE")
+    message = "This report is with QA. Its data can't be changed until QA returns it."
+    usual, calls = FakeSession.report_lock, []
+    FakeSession.report_lock = lambda self, batch_id: message
+    FakeSession.claim_batch = lambda self, *a, **k: calls.append(a)
+    try:
+        result = processor.process("40")
+    finally:
+        FakeSession.report_lock = usual
+        del FakeSession.claim_batch
+    assert result.state == "SKIPPED" and result.error == message
+    assert calls == [] and db.batch_history == {}             # not claimed, keeps its status for a later run
+    assert db.history == {} and db.inserted == {}             # no file touched, nothing loaded
+
+
+def test_batch_runs_when_the_qa_lock_is_not_in_the_database(tmp_path):
+    import pymysql
+
+    db, processor = _claiming_processor(tmp_path, "PROCESSING")
+
+    def missing(self, batch_id):
+        raise pymysql.err.OperationalError(1305, "PROCEDURE esgdb.QA_CheckDataUnlocked does not exist")
+
+    usual = FakeSession.report_lock
+    FakeSession.report_lock = missing
+    FakeSession.claim_batch = lambda self, *a, **k: "PROCESSING"
+    try:
+        result = processor.process("40")
+    finally:
+        FakeSession.report_lock = usual
+        del FakeSession.claim_batch
+    assert result.state != "SKIPPED"
+
+
+def test_report_lock_reads_the_reason_from_the_procedure():
+    import pymysql
+    import pytest
+
+    from secr.db import EsgSession
+
+    session = EsgSession(None)
+    session.query = lambda sql, params=None: [{"ReportId": 25}]
+    calls = []
+    session.execute = lambda sql, params=None: calls.append((sql, params)) or 0
+    assert session.report_lock("40") == ""
+    assert calls == [("CALL QA_CheckDataUnlocked(NULL, %s)", ("25",))]
+
+    def raising(code, text):
+        def execute(sql, params=None):
+            raise pymysql.err.OperationalError(code, text)
+        return execute
+
+    session.execute = raising(1644, "This report is with QA.")
+    assert session.report_lock("40") == "This report is with QA."
+    session.execute = raising(1205, "Lock wait timeout exceeded")
+    with pytest.raises(pymysql.err.OperationalError):         # any other error is not taken for a QA lock
+        session.report_lock("40")
 
 
 def test_batch_skipped_when_setting_in_progress_hits_a_lock(tmp_path):

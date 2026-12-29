@@ -22,6 +22,8 @@ _IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 SLOW_QUERY_SECONDS = 5.0
 
 LOCK_WAIT_TIMEOUT = 1205  # MySQL: "Lock wait timeout exceeded; try restarting transaction"
+PROCEDURE_NOT_FOUND = 1305
+SIGNAL_RAISED = 1644      # an error raised by a stored procedure itself (SIGNAL)
 LOCK_WAIT_HINT = (
     "another database session holds a lock on these rows - most likely a transaction that was never committed "
     "(e.g. a MySQL Workbench tab that ran an UPDATE/DELETE without COMMIT). Run COMMIT or ROLLBACK in that "
@@ -37,6 +39,11 @@ def _error_code(exc) -> int | None:
 def is_lock_wait_timeout(exc) -> bool:
     """True for MySQL 1205: the row is locked by another session (e.g. an uncommitted transaction)."""
     return _error_code(exc) == LOCK_WAIT_TIMEOUT
+
+
+def is_missing_procedure(exc) -> bool:
+    """True for MySQL 1305: the stored procedure does not exist in this database."""
+    return _error_code(exc) == PROCEDURE_NOT_FOUND
 
 
 def _short(sql: str) -> str:
@@ -203,6 +210,20 @@ class EsgSession:
             (batch_id,),
         )
         return str(rows[0].get("Code") or "") if rows else ""
+
+    def report_lock(self, batch_id: str) -> str:
+        """Why the data of the batch's report can't be changed now (with QA, or approved), '' when it can.
+        The rule is the esgdb procedure QA_CheckDataUnlocked, which raises 1644 with the reason."""
+        rows = self.query("SELECT ReportId FROM FileUploadBatch WHERE BatchId = %s", (batch_id,))
+        if not rows or rows[0].get("ReportId") is None:
+            return ""
+        try:
+            self.execute("CALL QA_CheckDataUnlocked(NULL, %s)", (str(rows[0]["ReportId"]),))
+        except Exception as exc:
+            if _error_code(exc) == SIGNAL_RAISED:
+                return str(exc.args[1]) if len(exc.args) > 1 else "The report is locked."
+            raise
+        return ""
 
     def batch_status_codes(self) -> list[str]:
         return [str(r["Code"]) for r in self.query("SELECT Code FROM RefBatchStatus ORDER BY BatchStatusId")]

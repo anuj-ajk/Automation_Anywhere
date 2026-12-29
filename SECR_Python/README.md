@@ -208,6 +208,12 @@ Start it with `pending: true` from AA, or `run --pending` on the command line.
    `claimed_by` is written to `ClaimedBy`, for example `'host:1234:abc'`. The procedures write the claim
    columns, so run `sql/AddClaimColumns.sql` before installing them.
 
+   A batch of a report that is **with QA or approved** is not claimed, because the report's data is locked. It
+   keeps its status and is picked up once QA has returned the report. Every run checks this again before it
+   starts, explicit batch ids included, and reports `SKIPPED`. The rule is the esgdb procedure
+   `QA_CheckDataUnlocked` (migration `2026-12-28_review_qa_data_lock.sql`): run that migration before
+   `sql/ClaimBatches.sql`. Without it, Python logs a warning and does not check.
+
    Other systems that pick up batches should use these procedures, so they cannot take a batch SECR has already
    claimed. With neither `claim_procedure` nor `claim_batch_procedure`, Python runs the same compare-and-set
    itself.
